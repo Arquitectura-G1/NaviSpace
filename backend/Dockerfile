@@ -1,5 +1,10 @@
 FROM eclipse-temurin:25.0.5.1_2-jdk-noble AS build
 WORKDIR /workspace
+# El wrapper solo-script usa wget/curl y recurre a Java cuando no existen; la descarga
+# por Java recibe 429 de Maven Central. curl deja disponible la ruta soportada.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 COPY .mvn/ .mvn/
 COPY --chmod=0755 mvnw ./mvnw
 COPY pom.xml .
