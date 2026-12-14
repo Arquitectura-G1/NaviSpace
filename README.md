@@ -4,7 +4,7 @@ Navi Space es una plataforma web SaaS B2B para navegar, representar espacios fí
 
 ## Estado de NAVI-3 · IM-01 · I1
 
-Bootstrap parcial. El repositorio contiene el código de arranque, la pantalla de inicio, el aprovisionamiento técnico, la configuración de Compose y las pruebas iniciales. La configuración de Compose, la compilación y las pruebas de backend y frontend se verificaron localmente. El arranque integrado y la incorporación del contrato OpenAPI siguen pendientes. Consulta el [informe de evidencia](docs/evidence/NAVI-3-IM-01.md).
+Bootstrap verificado en integración continua. El repositorio contiene el código de arranque, la pantalla de inicio, el aprovisionamiento técnico, la configuración de Compose, el contrato OpenAPI normativo y las pruebas iniciales. La compilación, las pruebas, la dockerización real, PostgreSQL/PostGIS, Flyway, las sondas HTTP y Caddy se verificaron en GitHub Actions sobre `ubuntu-24.04`. El arranque integrado no se ejecutó en Windows porque WSL2 está bloqueado por el sistema de mantenimiento; quedan pendientes la aceptación del coordinador y el contraste de las reglas RR y HA. Consulta el [informe de evidencia](docs/evidence/NAVI-3-IM-01.md).
 
 ## Arquitectura V1
 

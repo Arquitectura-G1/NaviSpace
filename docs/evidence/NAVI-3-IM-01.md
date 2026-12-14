@@ -259,3 +259,102 @@ Criterios que quedan por comprobar cuando exista acceso: 174 980 bytes, 5869 lí
 | Actualización de Jira NAVI-3 | **Bloqueado** por acceso a Jira |
 | Publicación en GitHub y CI | **Pendiente**, condicionada a lo anterior |
 | RR-01 a RR-10, HA-01, HA-09, G0 | **Pendiente** de contraste con la fuente autorizada |
+
+> Esta tabla refleja el estado anterior al cambio de entorno. Las secciones 23 a 29 actualizan sus filas de OpenAPI, Docker y GitHub.
+
+## 23. Cambio de entorno autorizado
+
+- El arranque local con Docker Desktop quedó bloqueado: `wsl.exe --status` informa que WSL2 no puede iniciarse porque la virtualización está deshabilitada en el firmware y no hay distribuciones instaladas. Falta además `C:\Windows\Servicing\Sessions`, por lo que Windows no puede habilitar los componentes requeridos y está en reparación.
+- El coordinador autorizó publicar el bootstrap y ejecutar las comprobaciones en un runner Linux administrado por GitHub, sustituyendo la restricción anterior.
+- Todo lo descrito en las secciones 24 a 28 se ejecutó en GitHub Actions sobre `ubuntu-24.04` x64. No se usaron WSL2, Docker Desktop ni el motor Docker local. Este entorno es de integración continua, no el servidor de producción, y no certifica rendimiento comparativo entre arquitecturas.
+
+## 24. OpenAPI normativo incorporado
+
+`docs/api/openapi.yaml` reproduce el anexo de la sección 26 de la página 589829 (Arquitectura V1, revisión 1.13, versión 15). La extracción se hizo dos veces de forma independiente: la consulta a Confluence en esta sesión y el archivo disponible en el repositorio. Ambas coinciden byte a byte.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Bloques YAML de origen | 6 (1000, 1000, 1000, 1000, 1000 y 869 líneas) |
+| Tamaño | 174 980 bytes |
+| Líneas | 5869, solo LF |
+| Codificación | UTF-8 sin BOM |
+| SHA-256 | `ff82c8aeccdf9dc79ad5157007256546ee2bf25c8498afe509702fc4aee371db` |
+| Versión OpenAPI | 3.1.2 |
+| `info.version` | 0.1.1 |
+| Rutas | 35, servidas bajo `servers: /api/v1` |
+| Operaciones HTTP | 54 |
+| Esquemas | 88 |
+| Referencias internas | 113, todas resueltas |
+| Validador OpenAPI 3.1 | Aceptado; solo avisos de estilo (licencia, descripción de etiquetas y exclusividad de `oneOf`) |
+
+El blob de Git conserva el hash: `git cat-file -p HEAD:docs/api/openapi.yaml` mide 174 980 bytes y suma el SHA-256 indicado. `.gitattributes` fija `-text` para que Git no normalice sus saltos de línea. No se reformateó, tradujo ni corrigió ningún contenido; los avisos del validador se dejan intactos porque el contrato es normativo y su cambio exige acuerdo formal. Esta sección sustituye al bloqueo descrito en la sección 20. Commit: `8a10c09`.
+
+## 25. Publicación en GitHub
+
+- Repositorio `Arquitectura-G1/NaviSpace`, rama `main` inicializada con los commits revisados. No se usó force push, no se crearon etiquetas ni releases, y no se modificó trabajo de otros integrantes.
+- Antes de publicar se repitió el escaneo de secretos sobre el árbol versionado: sin claves privadas, tokens ni cadenas de conexión con contraseña; `.env`, `.secrets/` y `.local/` permanecen ignorados.
+- Se retiraron del informe los identificadores de máquina, la cuenta local y las rutas personales que no aportaban trazabilidad técnica.
+- Commits publicados: `4e3984c` (bootstrap), `8a10c09` (OpenAPI), `b066cea` (workflow), `457db0a`, `93587c2`, `4839e39`, `c38c85e`, `044bd44`, `01c3b82`, `5785ae1` (correcciones de CI).
+
+## 26. Workflow de integración continua
+
+`.github/workflows/ci.yaml` define tres trabajos sobre `ubuntu-24.04`: backend, frontend y docker.
+
+- Disparadores: `push`, `pull_request` y `workflow_dispatch`. Permisos `contents: read`. Concurrencia por referencia con cancelación. Límites de 30, 20 y 45 minutos. Sin `continue-on-error` ni `pull_request_target`.
+- Acciones fijadas: `actions/checkout@v7.0.1`, `actions/setup-java@v6.3.0`, `actions/setup-node@v7.2.0`, `actions/upload-artifact@v7.0.2`.
+- Backend: Temurin 25.0.5.1+2, Maven Wrapper 3.10.3, árbol de dependencias, `verify` y reglas ArchUnit; publica `backend-surefire-reports`.
+- Frontend: Node 24.24.0, npm 11.21.3, comprobación explícita de motores, `npm ci`, typecheck, Vitest y build; publica `frontend-dist`.
+- Docker: credenciales efímeras con `deployment/scripts/init-secrets.mjs`, validación de Compose base y dev, construcción real de imágenes, arranque de `db`, `migrate`, `backend` y `edge`, comprobaciones SQL, Flyway, sondas, Caddy, redes y una caída controlada de la base. Publica `docker-integration-summary` y elimina contenedores, volúmenes y credenciales en un paso `always()`.
+- No se añadió ninguna arquitectura alternativa para CI: se usan los Dockerfiles y los archivos Compose existentes. La configuración válida de Compose no se usó como sustituto de la ejecución real.
+
+## 27. Resultados de la ejecución final
+
+Ejecución [`49232698435`](https://github.com/Arquitectura-G1/NaviSpace/actions/runs/49232698435), commit `5785ae15143b7ce2fdd028e96b02d9d976e5fe08`, del 2026-12-14. Conclusión: **success**; tres trabajos correctos (backend 29 s, frontend 27 s, docker 104 s).
+
+| Área | Resultado real en CI |
+| --- | --- |
+| Java / Maven | Temurin 25.0.5.1+2; Apache Maven 3.10.3 |
+| Backend | `BUILD SUCCESS`; 10 pruebas, 0 fallos, 1 omitida (PostgisTest sin base en ese trabajo) |
+| ArchUnit | 8 reglas superadas |
+| Node / npm | 24.24.0 / 11.21.3; motores declarados coinciden |
+| Frontend | `npm ci`, typecheck sin errores, Vitest 2/2, build con JS de 257.84 kB y CSS de 0.19 kB |
+| Docker Engine / Compose | 28.0.4 / v2.38.2 |
+| Imagen PostGIS | `postgis/postgis@sha256:f436a4af5c16c778c33f3f50e2ad8bbd34c1399503f749d54bbd16d221b3599c` |
+| Variables de imagen | `PG_VERSION=18.7-1.pgdg13+5`, `POSTGIS_VERSION=3.7.0+dfsg-2.pgdg13+1` |
+| PostgreSQL | `PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu` |
+| PostGIS | `POSTGIS="3.7.0 1fdbb1c" PGSQL="180" GEOS="3.15.1-CAPI-1.21.2" PROJ="9.9.0"` |
+| Operación espacial | `ST_AsText(ST_SetSRID(ST_MakePoint(-78.4678, -0.1807), 4326))` = `POINT(-78.4678 -0.1807)` |
+| Esquema y roles | `navispace` creado; el bloque `DO` de `deployment/database/verify.sql` terminó sin excepción: el usuario runtime no puede crear en el esquema, no lee `flyway_schema_history` y no es miembro de `navispace_owner` |
+| Flyway | `migrate` terminó con código 0; `V1 - verify spatial prerequisites` aplicada; historial en versión v1 con 1 migración exitosa |
+| Sondas internas | `/actuator/health`, `/actuator/health/liveness` y `/actuator/health/readiness` → 200 con `"status":"UP"` en el puerto de administración |
+| Caída de la base | liveness 200 y readiness 503 con la base detenida; tras reiniciarla, readiness vuelve a 200 |
+| Caddy | Sirve el frontend compilado (`/`, JS y CSS con 200); `/actuator/health` responde 404; `/api/v1/no-existe` alcanza el backend y devuelve su error 404 |
+| Redes | `db` solo en `navispace-im01_data`; `backend` en `data` y `web`; `edge` solo en `web` |
+| Puertos | `db` y `backend` no publican nada; `edge` publica `127.0.0.1:8080` |
+| PostgisTest | Ejecutada contra la base real: 1 prueba, 0 fallos, 0 omisiones; `BUILD SUCCESS` |
+
+Sobre EBADENGINE: la advertencia local provenía de ejecutar con Node 24.22.0 mientras `engines` exige 24.24.0 y `.npmrc` activa `engine-strict`. En CI se fijan Node 24.24.0 y npm 11.21.3, la comprobación de motores pasa y `npm ci` instala sin advertencia. No se usaron `--force` ni `--legacy-peer-deps`.
+
+## 28. Correcciones realizadas durante la integración
+
+| Commit | Corrección | Causa observada |
+| --- | --- | --- |
+| `b066cea` | Workflow de tres trabajos y rutas del Dockerfile del frontend | Compose construye `edge` desde la raíz y el Dockerfile usaba rutas relativas a `frontend/` |
+| `457db0a` | Reintentos del precalentamiento y resumen tolerante | Un `wget` falló al resolver Maven 3.10.3 y el resumen posterior fallaba sin `.env` |
+| `93587c2` | Digest comprobado sobre la imagen del contenedor `db` | Compose descarga `tag@digest` y no deja la etiqueta local `18-3.7` |
+| `4839e39` | Reintento del bootstrap de Maven en la imagen | Maven Central respondió 429 al descargar la distribución |
+| `c38c85e` | Sondas leídas del cuerpo completo | Tomcat usa `Transfer-Encoding: chunked` y la última línea era el terminador |
+| `044bd44` | Puertos publicados vía `HostConfig.PortBindings` | `NetworkSettings.Ports` muestra el puerto expuesto con enlace nulo |
+| `01c3b82` | `curl` en la etapa de compilación | Sin `curl` ni `wget`, el wrapper recurre a Java y recibe 429 |
+| `5785ae1` | Maven 3.10.3 desde el CDN de Apache con SHA-512 | Maven Central limita la descarga de la distribución desde IP compartidas |
+
+Ninguna corrección cambió versiones aprobadas, decisiones arquitectónicas, dominio, esquema de negocio ni el contrato OpenAPI.
+
+## 29. Impedimentos y pendientes
+
+- El arranque integrado no se ejecutó en el equipo Windows: WSL2 sigue bloqueado por la virtualización y por el sistema de mantenimiento. La verificación equivalente se hizo en CI.
+- `PostgisTest` solo se ejecutó contra una base real en CI; en local permanece omitida por diseño.
+- No se declaró G0 superado: faltan la ratificación grupal y el contraste de RR-01 a RR-10, HA-01 y HA-09 con la fuente autorizada.
+- No se crearon las quince tablas de negocio ni casos de uso posteriores (Dijkstra, autenticación administrativa, búsqueda, IA).
+- No se publicaron releases ni etiquetas `v1.0.0`; NAVI-3 permanece **En revisión**.
+- El estado del workflow en la nube se comprobó el 2026-12-14; los artefactos expiran el 2026-12-21.
