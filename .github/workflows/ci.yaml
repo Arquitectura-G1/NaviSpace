@@ -167,8 +167,14 @@ jobs:
 
       - name: Comprobar digest de la imagen en uso
         run: |
-          docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' postgis/postgis:18-3.7 \
-            | grep -F 'sha256:f436a4af5c16c778c33f3f50e2ad8bbd34c1399503f749d54bbd16d221b3599c'
+          compose="docker compose --env-file .env -f deployment/compose.yaml"
+          db_container=$($compose ps -q db)
+          test -n "$db_container"
+          image_id=$(docker inspect --format '{{.Image}}' "$db_container")
+          docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image_id" | tee digests.txt
+          grep -F 'sha256:f436a4af5c16c778c33f3f50e2ad8bbd34c1399503f749d54bbd16d221b3599c' digests.txt
+          docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$image_id" \
+            | grep -E '^(PG_MAJOR|PG_VERSION|POSTGIS_VERSION)='
 
       - name: Ejecutar migración Flyway
         run: |
@@ -338,4 +344,4 @@ jobs:
         if: always()
         run: |
           docker compose --env-file .env -f deployment/compose.yaml down --volumes --remove-orphans || true
-          rm -rf .secrets .env ci-summary.txt
+          rm -rf .secrets .env ci-summary.txt digests.txt
