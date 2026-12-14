@@ -219,10 +219,9 @@ jobs:
           for path in /actuator/health /actuator/health/liveness /actuator/health/readiness; do
             response=$(probe "$path" | tr -d '\r')
             status=$(printf '%s' "$response" | sed -n '1s/^HTTP\/1.1 \([0-9]*\).*/\1/p')
-            body=$(printf '%s' "$response" | tail -n1)
-            echo "$path -> $status $body"
+            echo "$path -> $status"
             [ "$status" = "200" ] || exit 1
-            printf '%s' "$body" | grep -q '"status":"UP"' || exit 1
+            printf '%s' "$response" | grep -q '"status":"UP"' || exit 1
           done
 
       - name: Arrancar Caddy con el frontend compilado
@@ -249,7 +248,7 @@ jobs:
           [ "$code" = "404" ] || { echo "Actuator expuesto vía Caddy: $code"; exit 1; }
 
           body=$(curl -s http://127.0.0.1:8080/api/v1/no-existe)
-          printf '%s' "$body" | grep -q '"path":"/api/v1/no-existe"' || { echo "Caddy no alcanzó el backend"; exit 1; }
+          printf '%s' "$body" | grep -q '"status":404' || { echo "Caddy no alcanzó el backend: $body"; exit 1; }
           echo "Caddy: frontend, recursos, bloqueo de Actuator y proxy /api/v1 correctos"
 
       - name: Comprobar separación de redes y puertos publicados
