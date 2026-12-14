@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: navispace
+  datasource:
+    url: ${NAVI_DB_JDBC_URL:jdbc:postgresql://127.0.0.1:5432/navispace?currentSchema=navispace,public}
+    username: navispace_runtime
+    hikari:
+      connection-timeout: 3000
+  flyway:
+    enabled: false
+  sql:
+    init:
+      mode: never
+
+server:
+  address: ${NAVI_BIND_ADDRESS:127.0.0.1}
+  port: ${NAVI_BACKEND_PORT:8081}
+
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      access: read-only
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db

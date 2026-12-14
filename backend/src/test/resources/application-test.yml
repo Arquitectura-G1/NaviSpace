@@ -1,0 +1,4 @@
+spring:
+  datasource:
+    url: ${NAVI_TEST_JDBC_URL}
+    password: ${NAVI_TEST_DB_PASSWORD}

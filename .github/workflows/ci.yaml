@@ -1,0 +1,35 @@
+name: Navi Space CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    container: eclipse-temurin:25.0.5.1_2-jdk-noble
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - run: sh ./mvnw --batch-mode --no-transfer-progress verify
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - uses: actions/setup-node@v6.3.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

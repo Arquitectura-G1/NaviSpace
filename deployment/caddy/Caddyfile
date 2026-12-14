@@ -1,0 +1,27 @@
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	@actuator path /actuator /actuator/*
+	handle @actuator {
+		respond 404
+	}
+
+	@api path /api/v1 /api/v1/*
+	handle @api {
+		reverse_proxy backend:8080
+	}
+
+	@otherApi path /api /api/*
+	handle @otherApi {
+		respond 404
+	}
+
+	handle {
+		root * /srv/navispace
+		try_files {path} /index.html
+		file_server
+	}
+}
