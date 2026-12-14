@@ -265,11 +265,16 @@ jobs:
           [ "$edge_net" = "navispace-im01_web" ] || { echo "edge fuera de la red web: $edge_net"; exit 1; }
 
           for svc in db backend; do
-            ports=$(docker inspect --format '{{json .NetworkSettings.Ports}}' "$($compose ps -q "$svc")")
-            [ "$ports" = "{}" ] || { echo "$svc publica puertos: $ports"; exit 1; }
+            bindings=$(docker inspect --format '{{json .HostConfig.PortBindings}}' "$($compose ps -q "$svc")")
+            if [ "$bindings" != "null" ] && [ "$bindings" != "{}" ]; then
+              echo "$svc publica puertos: $bindings"
+              exit 1
+            fi
           done
-          published=$(docker inspect --format '{{json .NetworkSettings.Ports}}' "$($compose ps -q edge)")
-          printf '%s' "$published" | grep -q '8080' || exit 1
+          edge_bindings=$(docker inspect --format '{{json .HostConfig.PortBindings}}' "$($compose ps -q edge)")
+          echo "edge publica: $edge_bindings"
+          printf '%s' "$edge_bindings" | grep -q '127.0.0.1' || exit 1
+          printf '%s' "$edge_bindings" | grep -q '"8080"' || exit 1
 
       - name: Indisponibilidad de la base y recuperación
         run: |
