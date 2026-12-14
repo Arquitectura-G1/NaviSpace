@@ -1,10 +1,9 @@
 FROM node:24.24.0-bookworm-slim AS build
 WORKDIR /workspace
-COPY package.json package-lock.json .npmrc ./
+COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 RUN npm ci
-COPY index.html tsconfig.json vite.config.ts ./
-COPY src/ src/
-COPY tests/ tests/
+COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.ts ./
+COPY frontend/src/ src/
 RUN npm run build
 
 FROM caddy:2.11.9-alpine

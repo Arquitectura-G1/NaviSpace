@@ -3,33 +3,328 @@ name: Navi Space CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
+    name: Backend · Maven, ArchUnit y pruebas
     runs-on: ubuntu-24.04
-    container: eclipse-temurin:25.0.5.1_2-jdk-noble
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v6.0.2
-      - run: sh ./mvnw --batch-mode --no-transfer-progress verify
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: JDK Temurin 25.0.5.1+2
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25.0.5.1+2
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Versiones efectivas
+        run: |
+          java -version
+          ./mvnw --version
+
+      - name: Resolver dependencias
+        run: ./mvnw --batch-mode --no-transfer-progress dependency:tree
+
+      - name: Compilar, probar y verificar
+        env:
+          NAVI_TEST_JDBC_URL: ""
+          NAVI_TEST_DB_PASSWORD: ""
+        run: ./mvnw --batch-mode --no-transfer-progress verify
+
+      - name: Conservar informes de pruebas
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: backend-surefire-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: warn
+          retention-days: 7
 
   frontend:
+    name: Frontend · npm, TypeScript, Vitest y build
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: actions/setup-node@v6.3.0
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Node.js 24.24.0
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: '24.24.0'
-          package-manager-cache: false
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Fijar npm 11.21.3
+        run: |
+          npm install --global npm@11.21.3
+          node --version
+          npm --version
+
+      - name: Comprobar requisitos de motor
+        run: |
+          echo "engine-strict=$(npm config get engine-strict)"
+          node -e "const p=require('./package.json');console.log('requiere node',p.engines.node,'npm',p.engines.npm);
+          const ok=process.versions.node===p.engines.node;
+          console.log('node efectivo',process.versions.node,'coincide',ok);
+          if(!ok){console.error('EBADENGINE: el motor local no coincide con la version fijada');process.exit(1);}"
+
+      - name: Instalar dependencias exactas
+        run: npm ci
+
+      - name: Comprobar TypeScript
+        run: npm run typecheck
+
+      - name: Ejecutar Vitest
+        run: npm test
+
+      - name: Construir con Vite
+        run: npm run build
+
+      - name: Conservar informe de pruebas
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          if-no-files-found: warn
+          retention-days: 7
+
+  docker:
+    name: Docker · PostgreSQL/PostGIS, Flyway, sondas y Caddy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Node.js 24.24.0 para credenciales efímeras
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24.24.0
+
+      - name: JDK Temurin 25.0.5.1+2 para PostgisTest
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25.0.5.1+2
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Precalentar Maven Wrapper
+        working-directory: backend
+        run: ./mvnw --version
+
+      - name: Versiones de Docker
+        run: |
+          docker version
+          docker compose version
+          docker context show
+
+      - name: Credenciales efímeras del entorno de pruebas
+        run: |
+          node deployment/scripts/init-secrets.mjs
+          test -s .secrets/db-admin
+          test -s .secrets/db-migrator
+          test -s .secrets/runtime/spring.datasource.password
+          chmod 0444 .secrets/db-admin .secrets/db-migrator .secrets/runtime/spring.datasource.password
+
+      - name: Validar configuración Compose
+        run: |
+          docker compose --env-file .env -f deployment/compose.yaml config --quiet
+          docker compose --env-file .env -f deployment/compose.yaml -f deployment/compose.dev.yaml config --quiet
+
+      - name: Construir imágenes
+        run: docker compose --env-file .env -f deployment/compose.yaml build
+
+      - name: Levantar base de datos
+        run: docker compose --env-file .env -f deployment/compose.yaml up -d --wait db
+
+      - name: Comprobar digest de la imagen en uso
+        run: |
+          docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' postgis/postgis:18-3.7 \
+            | grep -F 'sha256:f436a4af5c16c778c33f3f50e2ad8bbd34c1399503f749d54bbd16d221b3599c'
+
+      - name: Ejecutar migración Flyway
+        run: |
+          docker compose --env-file .env -f deployment/compose.yaml run --rm migrate
+          docker compose --env-file .env -f deployment/compose.yaml ps --all
+
+      - name: Verificar PostgreSQL, PostGIS, esquema y roles
+        run: |
+          docker compose --env-file .env -f deployment/compose.yaml exec -T db \
+            psql --no-psqlrc --set=ON_ERROR_STOP=1 --username navispace_admin --dbname navispace \
+            --file=- < deployment/database/verify.sql
+          docker compose --env-file .env -f deployment/compose.yaml exec -T db \
+            psql --no-psqlrc --set=ON_ERROR_STOP=1 --username navispace_admin --dbname navispace -c \
+            "SELECT public.ST_AsText(public.ST_SetSRID(public.ST_MakePoint(-78.4678, -0.1807), 4326)) AS punto_sintetico,
+                    (SELECT installed_version FROM pg_available_extensions WHERE name = 'postgis') AS postgis,
+                    (SELECT count(*) FROM navispace.flyway_schema_history WHERE success) AS migraciones_exitosas;"
+
+      - name: Arrancar backend
+        run: |
+          docker compose --env-file .env -f deployment/compose.yaml up -d --no-deps backend
+          for i in $(seq 1 60); do
+            state=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' \
+              "$(docker compose --env-file .env -f deployment/compose.yaml ps -q backend)")
+            [ "$state" = "healthy" ] && break
+            sleep 2
+          done
+          if [ "$state" != "healthy" ]; then
+            docker compose --env-file .env -f deployment/compose.yaml logs --tail=80 backend
+            exit 1
+          fi
+          echo "backend: $state"
+
+      - name: Sondas Actuator internas
+        run: |
+          probe() {
+            printf '%s\n' \
+              'exec 3<>/dev/tcp/127.0.0.1/8082' \
+              "printf 'GET $1 HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3" \
+              'cat <&3' \
+              | docker compose --env-file .env -f deployment/compose.yaml exec -T backend bash -s
+          }
+          for path in /actuator/health /actuator/health/liveness /actuator/health/readiness; do
+            response=$(probe "$path" | tr -d '\r')
+            status=$(printf '%s' "$response" | sed -n '1s/^HTTP\/1.1 \([0-9]*\).*/\1/p')
+            body=$(printf '%s' "$response" | tail -n1)
+            echo "$path -> $status $body"
+            [ "$status" = "200" ] || exit 1
+            printf '%s' "$body" | grep -q '"status":"UP"' || exit 1
+          done
+
+      - name: Arrancar Caddy con el frontend compilado
+        run: |
+          docker compose --env-file .env -f deployment/compose.yaml up -d --no-deps edge
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://127.0.0.1:8080/ && break
+            sleep 1
+          done
+
+      - name: Comprobar Caddy, recursos y enrutamiento
+        run: |
+          html=$(curl -fsS http://127.0.0.1:8080/)
+          printf '%s' "$html" | grep -q '<div id="root">'
+          printf '%s' "$html" | grep -q '<title>Navi Space</title>'
+
+          asset=$(printf '%s' "$html" | grep -o 'assets/[^"]*\.js' | head -n1)
+          style=$(printf '%s' "$html" | grep -o 'assets/[^"]*\.css' | head -n1)
+          test -n "$asset" && test -n "$style"
+          curl -fsS -o /dev/null "http://127.0.0.1:8080/$asset"
+          curl -fsS -o /dev/null "http://127.0.0.1:8080/$style"
+
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/actuator/health)
+          [ "$code" = "404" ] || { echo "Actuator expuesto vía Caddy: $code"; exit 1; }
+
+          body=$(curl -s http://127.0.0.1:8080/api/v1/no-existe)
+          printf '%s' "$body" | grep -q '"path":"/api/v1/no-existe"' || { echo "Caddy no alcanzó el backend"; exit 1; }
+          echo "Caddy: frontend, recursos, bloqueo de Actuator y proxy /api/v1 correctos"
+
+      - name: Comprobar separación de redes y puertos publicados
+        run: |
+          compose="docker compose --env-file .env -f deployment/compose.yaml"
+          for svc in db backend edge; do
+            cid=$($compose ps -q "$svc")
+            nets=$(docker inspect --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$cid")
+            echo "$svc -> $nets"
+          done
+          db_net=$(docker inspect --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$($compose ps -q db)")
+          edge_net=$(docker inspect --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$($compose ps -q edge)")
+          [ "$db_net" = "navispace-im01_data" ] || { echo "db fuera de la red de datos: $db_net"; exit 1; }
+          [ "$edge_net" = "navispace-im01_web" ] || { echo "edge fuera de la red web: $edge_net"; exit 1; }
+
+          for svc in db backend; do
+            ports=$(docker inspect --format '{{json .NetworkSettings.Ports}}' "$($compose ps -q "$svc")")
+            [ "$ports" = "{}" ] || { echo "$svc publica puertos: $ports"; exit 1; }
+          done
+          published=$(docker inspect --format '{{json .NetworkSettings.Ports}}' "$($compose ps -q edge)")
+          printf '%s' "$published" | grep -q '8080' || exit 1
+
+      - name: Indisponibilidad de la base y recuperación
+        run: |
+          compose="docker compose --env-file .env -f deployment/compose.yaml"
+          probe_code() {
+            printf '%s\n' \
+              'exec 3<>/dev/tcp/127.0.0.1/8082' \
+              "printf 'GET $1 HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3" \
+              'sed -n "1s/^HTTP\\/1.1 \\([0-9]*\\).*/\\1/p" <&3' \
+              | $compose exec -T backend bash -s | tr -d '\r'
+          }
+          $compose stop db
+          sleep 5
+          liveness=$(probe_code /actuator/health/liveness)
+          readiness=$(probe_code /actuator/health/readiness)
+          echo "sin base -> liveness $liveness, readiness $readiness"
+          [ "$liveness" = "200" ] || { echo "liveness no debe caer sin base"; exit 1; }
+          [ "$readiness" != "200" ] || { echo "readiness no detectó la caída de la base"; exit 1; }
+
+          $compose start db
+          $compose up -d --wait db
+          for i in $(seq 1 60); do
+            readiness=$(probe_code /actuator/health/readiness)
+            [ "$readiness" = "200" ] && break
+            sleep 2
+          done
+          echo "tras recuperación -> readiness $readiness"
+          [ "$readiness" = "200" ] || { echo "readiness no se recuperó"; exit 1; }
+
+      - name: Ejecutar PostgisTest contra la base real
+        run: |
+          compose="docker compose --env-file .env -f deployment/compose.yaml"
+          db_cid=$($compose ps -q db)
+          docker run --rm \
+            --network "container:$db_cid" \
+            -v "$PWD/backend:/workspace" \
+            -v "$PWD/.secrets:/run/secrets:ro" \
+            -v "$HOME/.m2:/root/.m2" \
+            -w /workspace \
+            -e NAVI_TEST_JDBC_URL='jdbc:postgresql://127.0.0.1:5432/navispace?currentSchema=navispace,public' \
+            --entrypoint bash \
+            eclipse-temurin:25.0.5.1_2-jdk-noble -c \
+            'export NAVI_TEST_DB_PASSWORD="$(cat /run/secrets/runtime/spring.datasource.password)"; ./mvnw --batch-mode --no-transfer-progress -Dtest=PostgisTest test'
+
+      - name: Resumen sanitizado
+        if: always()
+        run: |
+          {
+            echo "docker: $(docker --version)"
+            echo "compose: $(docker compose version --short)"
+            docker compose --env-file .env -f deployment/compose.yaml ps --all
+            echo "redes:"
+            docker network ls --filter name=navispace-im01 --format '  {{.Name}} {{.Driver}}'
+          } > ci-summary.txt 2>&1
+          cat ci-summary.txt
+
+      - name: Conservar resumen
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: docker-integration-summary
+          path: ci-summary.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Limpieza del entorno efímero
+        if: always()
+        run: |
+          docker compose --env-file .env -f deployment/compose.yaml down --volumes --remove-orphans || true
+          rm -rf .secrets .env ci-summary.txt

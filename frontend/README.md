@@ -12,4 +12,4 @@ npm run dev
 
 En PowerShell usa `npm.cmd`. Vite escucha en `127.0.0.1:5173`; `npm run preview` sirve una compilación en `127.0.0.1:4173`. La imagen edge copia el contenido de `dist/` a Caddy.
 
-El lockfile está pendiente. OpenCode debe generarlo con Node 24.24.0 y npm 11.21.3 usando `npm install --package-lock-only --strict-peer-deps`, revisar su contenido y ejecutar las comprobaciones anteriores.
+El `package-lock.json` se generó con Node 24.24.0 y npm 11.21.3 y está versionado. Regenera el lockfile solo al cambiar dependencias, revisa el diff y repite las comprobaciones. La imagen `edge` se construye desde la raíz del repositorio: `docker build -f frontend/Dockerfile .`

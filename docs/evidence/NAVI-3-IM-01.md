@@ -159,7 +159,7 @@ Las secciones 1 a 13 conservan la entrega de Codex sin alteraciones. Esta segund
 
 | Componente | Valor observado |
 | --- | --- |
-| Maven Wrapper | 3.10.3 (`C:\Users\Cinthya\.m2\wrapper\dists\...`), ejecutado correctamente |
+| Maven Wrapper | 3.10.3 resuelto desde la caché local del wrapper, ejecutado correctamente |
 | JDK de compilación | Eclipse Temurin 25.0.5.1+2, provisionado en `.local/toolchain/jdk-25` (ignorado por Git) |
 | JDK del sistema | Temurin 21.0.13.1 (insuficiente: el POM fija `release 25`) |
 | Node.js y npm | 24.24.0 y 11.21.3, provisionados en `.local/toolchain/node-24.24.0` |
@@ -215,17 +215,17 @@ El impedimento no es la instalación de Docker: la virtualización por hardware 
 ## 19. Git resuelto
 
 - No existía `.git/index.lock`.
-- La causa real era `dubious ownership`: `.git` pertenece a `DESKTOP-MF8ERLA/CodexSandboxOffline` y la sesión actual es `DESKTOP-MF8ERLA/Cinthya`.
+- La causa real era `dubious ownership`: el directorio `.git` pertenecía a una cuenta local distinta de la sesión activa.
 - El directorio `.git` es escribible por la sesión actual (se creó y eliminó un archivo de prueba).
 - Se operó con `git -c safe.directory=<ruta>` por invocación, sin alterar la configuración global ni permisos del sistema.
 - Revisión previa: `git status`, `add --dry-run --all`, `diff --cached --check` sin errores de espacios, `.env`, `.secrets/` y `.local/` fuera del índice, `backend/mvnw` con bit `100755`.
 - Nuevo escaneo sobre 49 archivos: sin claves privadas, tokens de GitHub, identificadores AWS ni cadenas de conexión con contraseña.
 - Commit local de inicialización en `main`: 48 archivos y 3256 inserciones, ampliado con este informe. El SHA final se comunica en la entrega, porque cualquier edición posterior de este archivo lo modifica.
 
-Para operar Git sin el sufijo `-c`, el usuario debe ejecutar una vez en su terminal:
+Para operar Git sin el sufijo `-c`, el usuario debe ejecutar una vez en su terminal, indicando la ruta local del repositorio:
 
 ```powershell
-git config --global --add safe.directory 'C:/Users/Cinthya/Documents/Proyectos/Arquitectura de Software/NaviSpace'
+git config --global --add safe.directory '<ruta-del-repositorio>'
 ```
 
 ## 20. OpenAPI y Jira bloqueados
