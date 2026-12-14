@@ -131,7 +131,14 @@ jobs:
 
       - name: Precalentar Maven Wrapper
         working-directory: backend
-        run: ./mvnw --version
+        run: |
+          for intento in 1 2 3; do
+            if ./mvnw --version; then exit 0; fi
+            echo "Descarga de Maven fallida en el intento $intento; reintentando"
+            sleep 15
+          done
+          echo "No se pudo resolver Maven 3.10.3"
+          exit 1
 
       - name: Versiones de Docker
         run: |
@@ -308,9 +315,13 @@ jobs:
           {
             echo "docker: $(docker --version)"
             echo "compose: $(docker compose version --short)"
-            docker compose --env-file .env -f deployment/compose.yaml ps --all
+            if [ -f .env ]; then
+              docker compose --env-file .env -f deployment/compose.yaml ps --all || true
+            else
+              echo "sin .env: los pasos previos no llegaron a generar credenciales"
+            fi
             echo "redes:"
-            docker network ls --filter name=navispace-im01 --format '  {{.Name}} {{.Driver}}'
+            docker network ls --filter name=navispace-im01 --format '  {{.Name}} {{.Driver}}' || true
           } > ci-summary.txt 2>&1
           cat ci-summary.txt
 
