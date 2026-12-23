@@ -1,0 +1,60 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"key": "aulas-a", "name": "Aulas A", "osmId": "way/415827585", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": 4, "levelsQuality": "REGISTRADO_OSM"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.50415, -0.198291], [-78.5041912, -0.1982843], [-78.504219, -0.1984543], [-78.5039124, -0.1985045], [-78.5039003, -0.1984302], [-78.5038309, -0.1984415], [-78.5038038, -0.1984463], [-78.5037839, -0.1983338], [-78.5038598, -0.1983205], [-78.5038865, -0.1983157], [-78.5039256, -0.1983087], [-78.5039294, -0.1983303], [-78.5041432, -0.1982922], [-78.50415, -0.198291]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "lab-suelos", "name": "Laboratorio de Suelos", "osmId": "way/415868304", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": null, "levelsQuality": "SIN_DATO"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.5034692, -0.1984935], [-78.5034182, -0.1983866], [-78.5032394, -0.1980121], [-78.5034674, -0.1979017], [-78.503511, -0.1979996], [-78.5034636, -0.1980218], [-78.5035618, -0.1982325], [-78.5035996, -0.1983135], [-78.5036393, -0.198295], [-78.503685, -0.1983929], [-78.5034692, -0.1984935]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "aulas-r", "name": "Aulas R", "osmId": "way/415867799", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": 2, "levelsQuality": "REGISTRADO_OSM"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.5031754, -0.1978659], [-78.5032394, -0.1980121], [-78.5034182, -0.1983866], [-78.5032849, -0.1984521], [-78.503027, -0.1979308], [-78.5030433, -0.1979235], [-78.5031754, -0.1978659]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "aulas-r-computadores", "name": "Aulas R y Laboratorio de Computadores", "osmId": "way/415680409", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": 2, "levelsQuality": "REGISTRADO_OSM"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.5027818, -0.1982987], [-78.5029, -0.1985181], [-78.5028203, -0.1985615], [-78.5027022, -0.1983416], [-78.5027175, -0.1983333], [-78.5027818, -0.1982987]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "comedor-ingenieria", "name": "Comedor Facultad de Ingeniería", "osmId": "way/415680170", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": null, "levelsQuality": "SIN_DATO"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.5037446, -0.1979161], [-78.5037843, -0.1981262], [-78.5036954, -0.1981429], [-78.5036559, -0.1979328], [-78.5037446, -0.1979161]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "lab-hidraulica", "name": "Edificio del Laboratorio de Hidráulica", "osmId": "way/415680044", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": null, "levelsQuality": "SIN_DATO"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.5042421, -0.1977694], [-78.5042739, -0.1979341], [-78.5040731, -0.197973], [-78.5040915, -0.198068], [-78.5037843, -0.1981262], [-78.5037446, -0.1979161], [-78.5037354, -0.1978675], [-78.5042421, -0.1977694]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "centro-transporte", "name": "Centro de Excelencia en Transporte Intermodal y Fluvial", "osmId": "way/415869954", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": null, "levelsQuality": "SIN_DATO"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.5042421, -0.1977694], [-78.5044352, -0.1977462], [-78.5044849, -0.1979782], [-78.5040915, -0.198068], [-78.5040731, -0.197973], [-78.5042739, -0.1979341], [-78.5042421, -0.1977694]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "decanato", "name": "Decanato Facultad de Ingeniería, Ciencias Físicas y Matemáticas", "osmId": "way/415869955", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": null, "levelsQuality": "SIN_DATO"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.5034674, -0.1979017], [-78.5032394, -0.1980121], [-78.5031754, -0.1978659], [-78.5034116, -0.1977766], [-78.5034674, -0.1979017]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "lab-resistencia-materiales", "name": "Laboratorio de Resistencia de Materiales", "osmId": "way/415680410", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": null, "levelsQuality": "SIN_DATO"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.5029116, -0.1980757], [-78.5031584, -0.1985303], [-78.5029639, -0.1986358], [-78.5029, -0.1985181], [-78.5027818, -0.1982987], [-78.5027603, -0.1982587], [-78.5027906, -0.1982424], [-78.5028795, -0.1981942], [-78.5028372, -0.1981161], [-78.5029116, -0.1980757]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "dtic", "name": "Dirección de Tecnologías de la Información y Comunicaciones", "osmId": "way/415825299", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": null, "levelsQuality": "SIN_DATO"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.5029, -0.1985181], [-78.5029639, -0.1986358], [-78.5028811, -0.1986736], [-78.5028203, -0.1985615], [-78.5029, -0.1985181]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "lab-fisica", "name": "Laboratorios de Física", "osmId": "way/128476371", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": null, "levelsQuality": "SIN_DATO"},
+      "geometry": { "type": "Polygon", "coordinates": [[[-78.5031572, -0.198597], [-78.5032202, -0.1987105], [-78.5033017, -0.1988442], [-78.5030483, -0.1989765], [-78.5029099, -0.1987344], [-78.5031572, -0.198597]]] }
+    }
+  ]
+}

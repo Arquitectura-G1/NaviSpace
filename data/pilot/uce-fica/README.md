@@ -17,7 +17,7 @@ Datos para la ruta peatonal desde la entrada de la facultad hasta el acceso al L
 
 | Archivo | Contenido | Estado |
 | --- | --- | --- |
-| `buildings.geojson` | Polígonos de los 11 edificios | Pendiente |
+| `buildings.geojson` | Polígonos de los 11 edificios | Listo |
 | `points.geojson` | Entrada, cruces y acceso al laboratorio | Pendiente |
 | `edges.geojson` | Tramos peatonales de la ruta | Pendiente |
 | `validate.mjs` | Validador de los tres archivos | Pendiente |
