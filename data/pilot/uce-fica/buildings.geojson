@@ -28,7 +28,7 @@
     },
     {
       "type": "Feature",
-      "properties": {"key": "lab-hidraulica", "name": "Edificio del Laboratorio de Hidráulica", "osmId": "way/415680044", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": null, "levelsQuality": "SIN_DATO"},
+      "properties": {"key": "lab-hidraulica", "name": "Laboratorio de Hidráulica", "osmId": "way/415680044", "source": "OpenStreetMap", "height": null, "heightQuality": "SIN_DATO", "levels": null, "levelsQuality": "SIN_DATO"},
       "geometry": { "type": "Polygon", "coordinates": [[[-78.5042421, -0.1977694], [-78.5042739, -0.1979341], [-78.5040731, -0.197973], [-78.5040915, -0.198068], [-78.5037843, -0.1981262], [-78.5037446, -0.1979161], [-78.5037354, -0.1978675], [-78.5042421, -0.1977694]]] }
     },
     {

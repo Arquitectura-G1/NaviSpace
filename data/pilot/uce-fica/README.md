@@ -56,7 +56,7 @@ Resultado: 19 polígonos (11 edificios y 8 parqueaderos) y 30 líneas.
 | way/415867799 | Aulas R | 2 |
 | way/415680409 | Aulas R y Laboratorio de Computadores | 2 |
 | way/415680170 | Comedor Facultad de Ingeniería | Sin dato |
-| way/415680044 | Edificio del Laboratorio de Hidráulica | Sin dato |
+| way/415680044 | Laboratorio de Hidráulica | Sin dato |
 | way/415869954 | Centro de Excelencia en Transporte Intermodal y Fluvial | Sin dato |
 | way/415869955 | Decanato Facultad de Ingeniería, Ciencias Físicas y Matemáticas | Sin dato |
 | way/415680410 | Laboratorio de Resistencia de Materiales | Sin dato |
