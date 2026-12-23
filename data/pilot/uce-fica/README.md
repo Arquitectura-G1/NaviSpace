@@ -93,4 +93,8 @@ Pendiente. Aquí se registrarán los comandos y sus resultados.
 
 ## Comprobación en campo
 
+Observaciones:
+
+- way/415680170: OSM lo registra como «Comedor Facultad de Ingeniería», pero actualmente funciona como una pequeña biblioteca. Falta confirmar el nombre oficial.
+
 Pendiente: recorrido, puerta del laboratorio, gradas y sentido de los tramos.
