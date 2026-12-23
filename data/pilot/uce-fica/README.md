@@ -18,8 +18,8 @@ Datos para la ruta peatonal desde la entrada de la facultad hasta el acceso al L
 | Archivo | Contenido | Estado |
 | --- | --- | --- |
 | `buildings.geojson` | Polígonos de los 11 edificios | Listo |
-| `points.geojson` | Entrada, cruces y acceso al laboratorio | Pendiente |
-| `edges.geojson` | Tramos peatonales de la ruta | Pendiente |
+| `points.geojson` | Entrada, cruces y acceso al laboratorio | Listo |
+| `edges.geojson` | Tramos peatonales de la ruta | Listo |
 | `validate.mjs` | Validador de los tres archivos | Pendiente |
 
 ## Consulta
@@ -41,8 +41,8 @@ way.caminos(around.grises:1)->.sobran;
 (.caminos; - .quitar;)->.internos;
 (.lugares; .internos;);
 out meta geom;
-way(around.lugares:40)[highway][~"^(name|ref)$"~"^N23$"];
-out meta geom(-0.19930,-78.50455,-0.19735,-78.50259);
+way(id:24360072,31960736);
+out meta geom(-0.19800,-78.50455,-0.19735,-78.50220);
 ```
 
 Resultado: 19 polígonos (11 edificios y 8 parqueaderos) y 29 líneas.
@@ -96,5 +96,8 @@ Pendiente. Aquí se registrarán los comandos y sus resultados.
 Observaciones:
 
 - way/415680170: OSM lo registra como «Comedor Facultad de Ingeniería», pero actualmente funciona como una pequeña biblioteca. Falta confirmar el nombre oficial.
+- Entre el Laboratorio de Hidráulica y way/415680170 existe un pequeño camino peatonal. En OSM aparece sobre el borde del edificio.
+- El Laboratorio de Hidráulica tiene puertas en las fachadas norte y sur. Se usa la sur; su posición exacta es provisional.
+- `tramo-6` va de la salida de ese camino a la puerta sur. No está completo en OSM: se trazó según el recorrido habitual.
 
-Pendiente: recorrido, puerta del laboratorio, gradas y sentido de los tramos.
+- Pendiente: recorrido, puerta del laboratorio, gradas y sentido de los tramos.
