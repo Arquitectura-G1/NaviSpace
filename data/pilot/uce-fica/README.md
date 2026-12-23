@@ -20,7 +20,7 @@ Datos para la ruta peatonal desde la entrada de la facultad hasta el acceso al L
 | `buildings.geojson` | Polígonos de los 11 edificios | Listo |
 | `points.geojson` | Entrada, cruces y acceso al laboratorio | Listo |
 | `edges.geojson` | Tramos peatonales de la ruta | Listo |
-| `validate.mjs` | Validador de los tres archivos | Pendiente |
+| `validate.mjs` | Validador de los tres archivos | Listo |
 
 ## Consulta
 
@@ -45,7 +45,7 @@ way(id:24360072,31960736);
 out meta geom(-0.19800,-78.50455,-0.19735,-78.50220);
 ```
 
-Resultado: 19 polígonos (11 edificios y 8 parqueaderos) y 29 líneas.
+Resultado: 19 polígonos (11 edificios y 8 parqueaderos) y 30 líneas.
 
 ## Inventario de edificios (11)
 
@@ -89,7 +89,21 @@ Resultado: 19 polígonos (11 edificios y 8 parqueaderos) y 29 líneas.
 
 ## Validación
 
-Pendiente. Aquí se registrarán los comandos y sus resultados.
+Requiere Node.js. Se ejecuta desde la raíz del repositorio:
+
+```
+node data/pilot/uce-fica/validate.mjs
+```
+
+Resultado: `OK: 11 edificios, 7 puntos y 6 tramos. La entrada llega al acceso.`
+
+Prueba de desconexión, que quita un tramo en memoria y debe fallar:
+
+```
+node data/pilot/uce-fica/validate.mjs --quitar-tramo tramo-3
+```
+
+Resultado: `ERROR ruta desconectada: la entrada no llega a acceso-hidraulica`
 
 ## Comprobación en campo
 
