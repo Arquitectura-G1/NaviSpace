@@ -23,7 +23,7 @@
     },
     {
       "type": "Feature",
-      "properties": {"key": "tramo-5", "fromKey": "cruce-4", "toKey": "cruce-5", "osmId": "way/1411047741", "bidirectional": true, "verified": false, "stepFree": null},
+      "properties": {"key": "tramo-5", "fromKey": "cruce-4", "toKey": "cruce-5", "osmId": "way/1411047741", "bidirectional": true, "verified": false, "stepFree": false},
       "geometry": { "type": "LineString", "coordinates": [[-78.5034978, -0.1978609], [-78.5036024, -0.1978161], [-78.503707, -0.1977488], [-78.5037667, -0.1977694], [-78.5037481, -0.1978179], [-78.5037611, -0.1979076], [-78.5038153, -0.1981411]] }
     },
     {
