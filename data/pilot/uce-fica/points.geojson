@@ -1,0 +1,40 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"key": "entrada-facultad", "name": "Entrada de la facultad", "role": "ENTRY"},
+      "geometry": { "type": "Point", "coordinates": [-78.5022209, -0.1977218] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "cruce-1", "name": "Cruce con la calle N23", "role": "JUNCTION"},
+      "geometry": { "type": "Point", "coordinates": [-78.5023345, -0.1979239] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "cruce-2", "name": "Ingreso al parqueadero del Decanato", "role": "JUNCTION"},
+      "geometry": { "type": "Point", "coordinates": [-78.5033757, -0.1975629] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "cruce-3", "name": "Parqueadero del Decanato", "role": "JUNCTION"},
+      "geometry": { "type": "Point", "coordinates": [-78.5033984, -0.1977093] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "cruce-4", "name": "Desvío hacia el Laboratorio de Suelos", "role": "JUNCTION"},
+      "geometry": { "type": "Point", "coordinates": [-78.5034978, -0.1978609] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "cruce-5", "name": "Salida del camino junto al Laboratorio de Hidráulica", "role": "JUNCTION"},
+      "geometry": { "type": "Point", "coordinates": [-78.5038153, -0.1981411] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "acceso-hidraulica", "name": "Acceso sur al Laboratorio de Hidráulica", "role": "ACCESS", "placeKey": "lab-hidraulica"},
+      "geometry": { "type": "Point", "coordinates": [-78.5039379, -0.1980971] }
+    }
+  ]
+}
