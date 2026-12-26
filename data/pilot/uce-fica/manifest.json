@@ -1,0 +1,13 @@
+{
+  "datasetVersion": "NAVI-10-2026-12-22",
+  "physicalSpaceRef": "UCE-FICA",
+  "sources": ["OpenStreetMap, consultado con Overpass Turbo"],
+  "licenses": ["ODbL 1.0"],
+  "attribution": "© OpenStreetMap contributors",
+  "sourceDate": "2026-12-22",
+  "extractionDate": "2026-12-22",
+  "coordinateReferenceSystem": "EPSG:4326",
+  "coverageDescription": "Edificios exteriores y corredor de la entrada al acceso del Laboratorio de Hidráulica.",
+  "knownLimitations": "Datos provisionales pendientes de comprobación en campo. Sin planos interiores, alturas ni límite oficial del recinto.",
+  "verificationStatus": "UNVERIFIED"
+}
