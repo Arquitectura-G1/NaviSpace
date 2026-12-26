@@ -2,6 +2,8 @@ name: navispace-im01
 
 x-backend-build: &backend-build
   context: ../backend
+  additional_contexts:
+    contract: ../docs/api
 
 services:
   db:

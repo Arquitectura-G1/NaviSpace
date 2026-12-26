@@ -31,6 +31,8 @@ flowchart LR
 
 ## Ejecución
 
+La primera ejecución de CI falló en Docker por falta de ../docs/api/openapi.yaml. Compose proporciona docs/api como contexto de compilación adicional. Solo se copia el contrato a la etapa de pruebas, sin incluirlo en la imagen de ejecución. Si se construye el backend directamente desde la raíz usar `docker build --build-context contract=docs/api backend`.
+
 Desde backend ejecutar `./mvnw verify`. Las clases left y right residen solo en test. Se espera que ArchUnit detecte ambos accesos internos y el ciclo. Un fallo del detector hace fallar la suite. ContractParityTest lee el OpenAPI real y prueba que el comparador detecte cambios de orden, estado y cobertura.
 
 Para comparar una compilación modular externa indicar las tres variables siguientes antes de repetir verify.
