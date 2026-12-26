@@ -20,6 +20,7 @@ ENV PATH="/opt/maven/bin:${PATH}"
 
 COPY pom.xml .
 COPY src/ src/
+COPY --from=contract openapi.yaml /docs/api/openapi.yaml
 RUN mvn --batch-mode --no-transfer-progress verify
 
 FROM eclipse-temurin:25.0.5.1_2-jre-noble
