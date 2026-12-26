@@ -100,10 +100,21 @@ class PublicCatalogPostgisTest {
     }
 
     @Test
-    void reimportKeepsAllFeatureUuidsAndCounts() {
+    void reimportCorrectsLegacyNameAndKeepsAllFeatureUuidsAndCounts() {
+        asOwner(() -> assertThat(owner.sql("UPDATE navispace.physical_space SET name = :name WHERE id = :space")
+                .param("name", "Facultad de Ingeniería, Ciencias Físicas y Matemáticas")
+                .param("space", pilotId).update()).isEqualTo(1));
+
         List<Map<String, Object>> before = snapshot();
         assertThat(before).hasSize(25);
+        assertThat(before).filteredOn(row -> "building".equals(row.get("kind"))).hasSize(11);
+        assertThat(before).filteredOn(row -> "point".equals(row.get("kind"))).hasSize(7);
+        assertThat(before).filteredOn(row -> "segment".equals(row.get("kind"))).hasSize(6);
+
         assertThat(importer.load(pilot)).isEqualTo(new PilotImport.Result(pilotId, 11, 7, 6));
+        assertThat(runtime.sql("SELECT name FROM navispace.public_space WHERE id = :space AND code = 'UCE-FICA'")
+                .param("space", pilotId).query(String.class).single())
+                .isEqualTo("Facultad de Ingeniería y Ciencias Aplicadas");
         assertThat(snapshot()).isEqualTo(before);
     }
 

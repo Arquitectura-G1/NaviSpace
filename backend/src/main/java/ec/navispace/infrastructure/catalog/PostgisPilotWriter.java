@@ -33,13 +33,13 @@ public final class PostgisPilotWriter implements Writer {
                     WITH input AS (SELECT CAST(:manifest AS jsonb) AS manifest)
                     INSERT INTO navispace.physical_space AS existing
                         (organization_id, code, name, description, mapping_metadata, is_published, is_available)
-                    SELECT :organization, 'UCE-FICA', 'Facultad de Ingeniería, Ciencias Físicas y Matemáticas',
+                    SELECT :organization, 'UCE-FICA', 'Facultad de Ingeniería y Ciencias Aplicadas',
                         format('Cartografía provisional con fecha de fuente %s, pendiente de comprobación en campo. %s, %s.',
                             manifest->>'sourceDate', manifest->>'attribution', manifest->'licenses'->>0),
                         manifest || '{"importer":"UCE-FICA_DEVELOPMENT"}', true, true
                     FROM input
                     ON CONFLICT (organization_id, code) DO UPDATE
-                    SET description = EXCLUDED.description, mapping_metadata = EXCLUDED.mapping_metadata
+                    SET name = EXCLUDED.name, description = EXCLUDED.description, mapping_metadata = EXCLUDED.mapping_metadata
                     WHERE existing.mapping_metadata->>'importer' = 'UCE-FICA_DEVELOPMENT'
                       AND existing.verification_status = 'UNVERIFIED'
                     RETURNING id
