@@ -14,24 +14,27 @@ flowchart LR
   B --> A
 ```
 
-El siguiente diagrama ilustra la regla que se ensayará en V2. Los nombres A y B son ejemplos de prueba. El equipo debe confirmar módulos y paquetes expuestos.
+La [propuesta V2 de Confluence](https://navispace-atlassian-net.atlassian.net/wiki/spaces/NAVI/pages/6881285) v3 identifica cuatro límites. El diagrama muestra la dependencia explícita de CU02. NAVI-18, NAVI-20 y NAVI-23 aún deben concretar los paquetes públicos.
 
 ```mermaid
 flowchart LR
-  subgraph A[Módulo A]
-    IA[Implementación de A] --> PA[Contrato de A]
+  N[Navegación] -->|lectura de red| API
+  subgraph G[Gestión espacial]
+    API[Contrato público]
+    I[Repositorios internos] --> API
   end
-  subgraph B[Módulo B]
-    PB[Contrato de B]
-    IB[Implementación de B] --> PB
-  end
-  IA --> PB
-  IA -. acceso prohibido .-> IB
+  N -. acceso prohibido .-> I
+  D[Descubrimiento]
+  C[Gestión institucional y comercial]
 ```
 
 ## Ejecución
 
-La primera ejecución de CI falló en Docker por falta de ../docs/api/openapi.yaml. Compose proporciona docs/api como contexto de compilación adicional. Solo se copia el contrato a la etapa de pruebas, sin incluirlo en la imagen de ejecución. Si se construye el backend directamente desde la raíz usar `docker build --build-context contract=docs/api backend`.
+La primera ejecución de CI falló en Docker por falta de ../docs/api/openapi.yaml. Compose proporciona docs/api como contexto de compilación adicional. Solo se copia el contrato a la etapa de pruebas, sin incluirlo en la imagen de ejecución. Si se construye el backend directamente desde la raíz usar `docker build --build-context api-contract=docs/api backend`.
+
+Para HU-V2-04 conserva los GeoJSON realmente usados por cada ejecución bajo NAVI_PARITY_DIR/v1 y NAVI_PARITY_DIR/v2. El comparador verifica SHA-256 de buildings.geojson, points.geojson y edges.geojson frente a 7d0be5b antes de comparar respuestas. Un cambio de muestra exige otra línea base acordada. El control de integridad no acredita autorización de campo.
+
+Para medir el coste de incorporar una misma restricción de movilidad, registra los SHA anterior y posterior en cada versión. Ejecuta `git diff --name-only <antes> <después> -- backend/src/main/java/ec/navispace`. En V1 agrupa por capa y responsabilidad de negocio, en V2 por módulo confirmado. Cuenta cada responsabilidad una vez y registra aparte cambios de ensamblaje. Pendiente de medir en las dos implementaciones.
 
 Desde backend ejecutar `./mvnw verify`. Las clases left y right residen solo en test. Se espera que ArchUnit detecte ambos accesos internos y el ciclo. Un fallo del detector hace fallar la suite. ContractParityTest lee el OpenAPI real y prueba que el comparador detecte cambios de orden, estado y cobertura.
 

@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +18,11 @@ import tools.jackson.databind.json.JsonMapper;
 class ContractParityTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Path CONTRACT = Path.of("../docs/api/openapi.yaml");
+    // The public NAVI-10 inputs at the V1 baseline, independent of the captured HTTP output.
+    private static final Map<String, String> PILOT = Map.of(
+            "buildings.geojson", "3c4b7ca6b6b54c419146dae6f5b8e83e966fe8cf4a69eb2f3277acfb2274767a",
+            "edges.geojson", "9543d5cf4b7838e098c98ff77898c74f1b646a81e21d07e72fe23ee10ba4d204",
+            "points.geojson", "410a52df3bf7c6d8689252972e5953ced7748b0cc0ce2ef01cbc4485ed3405cc");
     private static final List<String> OPERATIONS = List.of("listPublicSpaces", "getPublishedMap",
             "listSelectablePoints", "resolvePublicPoint", "searchPublishedCatalog", "calculateRoute");
 
@@ -77,6 +84,13 @@ class ContractParityTest {
     @EnabledIfEnvironmentVariable(named = "NAVI_PARITY_DIR", matches = ".+")
     void compareRecordedExecutionsWithIdenticalFixtures() throws Exception {
         Path dir = Path.of(System.getenv("NAVI_PARITY_DIR"));
+        for (var input : PILOT.entrySet()) {
+            for (String run : List.of("v1", "v2")) {
+                Path file = dir.resolve(run).resolve(input.getKey());
+                byte[] digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file));
+                assertEquals(input.getValue(), HexFormat.of().formatHex(digest), file.toString());
+            }
+        }
         assertEquals(-1, Files.mismatch(CONTRACT, dir.resolve("v2-openapi.yaml")));
         var v1 = JSON.readTree(Files.readString(dir.resolve("v1.json")));
         var v2 = JSON.readTree(Files.readString(dir.resolve("v2.json")));
