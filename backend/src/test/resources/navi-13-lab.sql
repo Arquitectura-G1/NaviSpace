@@ -1,13 +1,12 @@
--- Test-only PLACE projection for a fresh, isolated database after Flyway V1-V3.
--- The pilot, shared migrations and production grants must remain untouched.
+-- Test data only. Flyway V1-V4 must already be installed in this empty database.
 BEGIN;
 SET LOCAL ROLE navispace_owner;
 DO $$
 BEGIN
     IF current_database() <> 'navispace_discovery_http_test'
        OR EXISTS (SELECT 1 FROM navispace.organization)
-       OR to_regclass('navispace.public_search_item') IS NOT NULL THEN
-        RAISE EXCEPTION 'Empty NAVI-13 HTTP database with no search view required';
+       OR to_regclass('navispace.public_search_item') IS NULL THEN
+        RAISE EXCEPTION 'Empty NAVI-13 HTTP database with Flyway V4 required';
     END IF;
 END $$;
 
@@ -39,24 +38,8 @@ CROSS JOIN (VALUES (31, 'Entrada de la facultad', 'ENTRY', NULL, 0, true),
 LEFT JOIN navispace.place p ON p.physical_space_id = s.id AND p.code = place_code
 WHERE s.code = 'TEST-13';
 
--- Explicit test taxonomy only. Never derive a business category from INDOOR/OUTDOOR.
-CREATE VIEW navispace.public_search_item WITH (security_barrier = true) AS
-WITH categories(place_id, category) AS (
-    VALUES ('13000000-0000-4000-8000-000000000021'::uuid, 'Laboratorio'::text),
-           ('13000000-0000-4000-8000-000000000022'::uuid, 'Laboratorio'::text)
-)
-SELECT p.physical_space_id, 'PLACE'::text AS kind, p.id, p.name, p.code, c.category,
-       p.id AS place_id, p.floor_id,
-       v.navigation_enabled AND EXISTS (
-           SELECT 1 FROM navispace.public_selectable_point a
-           JOIN navispace.navigation_point n ON (n.physical_space_id, n.id) = (a.physical_space_id, a.id)
-           WHERE (a.physical_space_id, a.place_id) = (p.physical_space_id, p.id)
-             AND a.floor_id IS NOT DISTINCT FROM p.floor_id AND n.point_role = 'ACCESS'
-       ) AS navigable,
-       public.ST_X(p.location) AS longitude, public.ST_Y(p.location) AS latitude
-FROM navispace.visible_place v
-JOIN navispace.place p ON (p.physical_space_id, p.id) = (v.physical_space_id, v.id)
-JOIN categories c ON c.place_id = p.id;
-
-GRANT SELECT ON navispace.public_search_item TO navispace_runtime;
+INSERT INTO navispace.place_category
+    (place_id, organization_id, physical_space_id, category, directory_reference, validation_status, validated_at)
+SELECT id, organization_id, physical_space_id, 'Laboratorio', 'TEST-13 synthetic directory', 'VALIDATED', now()
+FROM navispace.place WHERE physical_space_id = '13000000-0000-4000-8000-000000000011';
 COMMIT;

@@ -71,7 +71,7 @@ class RoutingPostgisTest {
                     DELETE FROM navispace.segment_mobility WHERE segment_id IN
                     (SELECT id FROM navispace.navigation_segment WHERE physical_space_id IN (:spaces))
                     """).param("spaces", spaces).update();
-            for (String table : List.of("navigation_segment", "navigation_point", "place", "floor", "building")) {
+            for (String table : List.of("navigation_segment", "navigation_point", "place_category", "place", "floor", "building")) {
                 writer.sql("DELETE FROM navispace." + table + " WHERE physical_space_id IN (:spaces)")
                         .param("spaces", spaces).update();
             }
@@ -85,7 +85,7 @@ class RoutingPostgisTest {
     void runtimeHasOnlyScopedReadAccess() {
         assertThat(runtime.sql("SELECT current_user").query(String.class).single()).isEqualTo("navispace_runtime");
         for (String table : List.of("navigation_point", "navigation_segment", "segment_mobility", "place",
-                "visible_place", "visible_floor")) {
+                "visible_place", "visible_floor", "routing_point")) {
             assertThatThrownBy(() -> runtime.sql("SELECT count(*) FROM navispace." + table).query(Long.class).single())
                     .isInstanceOf(DataAccessException.class).rootCause()
                     .isInstanceOfSatisfying(java.sql.SQLException.class, error ->
@@ -99,6 +99,44 @@ class RoutingPostgisTest {
                 SELECT id FROM navispace.public_selectable_point WHERE physical_space_id = :space
                 """).param("space", id(11)).query(UUID.class).list())
                 .containsExactlyInAnyOrder(id(31), id(32), id(33), id(34), id(35), id(40));
+    }
+
+    @Test
+    void discoveryAndRoutingRequireAnAccessButKeepJunctionsTraversable() throws Exception {
+        owner(() -> {
+            writer.sql("""
+                    INSERT INTO navispace.place_category
+                        (place_id, organization_id, physical_space_id, category, directory_reference, validation_status, validated_at)
+                    SELECT id, organization_id, physical_space_id, 'Test', 'Synthetic directory', 'VALIDATED', now()
+                    FROM navispace.place WHERE id = :place
+                    """).param("place", id(23)).update();
+            writer.sql("UPDATE navispace.navigation_point SET point_role = 'ENTRY' WHERE id = :point")
+                    .param("point", id(35)).update();
+            return writer.sql("UPDATE navispace.navigation_point SET place_id = :place WHERE id = :point")
+                    .param("place", id(23)).param("point", id(32)).update();
+        });
+        var navigable = runtime.sql("SELECT navigable FROM navispace.public_search_item WHERE id = :place")
+                .param("place", id(23)).query(Boolean.class);
+        assertThat(navigable.single()).isFalse();
+        // B is a reachable junction. It remains usable as an origin and as an intermediate node.
+        assertThat(route(31, 21, false).at("/segments/0/toPointId").asString()).isEqualTo(id(32).toString());
+        assertThat(route(32, 21, false).path("distanceMeters").doubleValue()).isEqualTo(30);
+        assertThat(post(id(11), body(id(31), id(23), false), 422).path("code").asString())
+                .isEqualTo("INVALID_ROUTE_SELECTION");
+        post(id(11), body(id(32), id(23), false), 422);
+
+        // E is now a valid destination, but there is no path from A to E.
+        owner(() -> writer.sql("UPDATE navispace.navigation_point SET point_role = 'ACCESS' WHERE id = :point")
+                .param("point", id(35)).update());
+        assertThat(navigable.single()).isTrue();
+        assertThat(route(31, 23, false).path("status").asString()).isEqualTo("NO_ROUTE");
+        assertThat(route(35, 23, false).path("status").asString()).isEqualTo("ALREADY_AT_DESTINATION");
+
+        owner(() -> writer.sql("UPDATE navispace.navigation_point SET point_role = 'ACCESS' WHERE id = :point")
+                .param("point", id(32)).update());
+        var result = route(31, 23, false);
+        assertThat(result.path("destinationAccessPointId").asString()).isEqualTo(id(32).toString());
+        assertThat(result.path("distanceMeters").doubleValue()).isEqualTo(20);
     }
 
     @Test

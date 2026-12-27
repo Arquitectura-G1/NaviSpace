@@ -38,6 +38,8 @@ class DiscoveryLabHttpTest {
         assertThat(runtime.sql("""
                 SELECT has_table_privilege('navispace.place', 'SELECT')
                     OR has_table_privilege('navispace.navigation_point', 'SELECT')
+                    OR has_table_privilege('navispace.place_category', 'SELECT')
+                    OR has_table_privilege('navispace.routing_point', 'SELECT')
                 """).query(Boolean.class).single()).isFalse();
     }
 
@@ -65,6 +67,12 @@ class DiscoveryLabHttpTest {
             assertThat(get(client, path + "/navigation-points/" + doorId)).isEqualTo(door);
             var unavailable = unique(get(client, path + "/search?q=LAB-OFF"), "code", "LAB-OFF");
             assertThat(unavailable.required("navigable").asBoolean()).isFalse();
+            var first = get(client, path + "/search?category=Laboratorio&size=1&page=0");
+            var second = get(client, path + "/search?category=Laboratorio&size=1&page=1");
+            assertThat(first.at("/page/totalElements").asInt()).isEqualTo(2);
+            assertThat(second.at("/page/totalPages").asInt()).isEqualTo(2);
+            assertThat(first.at("/items/0")).isEqualTo(lab);
+            assertThat(second.at("/items/0")).isEqualTo(unavailable);
         }
     }
 
