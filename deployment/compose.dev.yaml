@@ -2,6 +2,10 @@ services:
   db:
     ports:
       - "127.0.0.1:${NAVI_DEV_DB_PORT:-5432}:5432"
+    networks: [data, db_host]
   backend:
     ports:
       - "127.0.0.1:${NAVI_DEV_BACKEND_PORT:-8081}:8082"
+
+networks:
+  db_host: {}
