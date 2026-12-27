@@ -109,10 +109,20 @@ class RoutingPostgisTest {
         assertThat(result.at("/segments/0/segmentId").asString()).isEqualTo(id(41).toString());
         assertThat(result.at("/segments/1/segmentId").asString()).isEqualTo(id(42).toString());
         assertThat(result.path("destinationAccessPointId").asString()).isEqualTo(id(34).toString());
+        owner(() -> writer.sql("""
+                UPDATE navispace.navigation_segment
+                SET connection_type = CASE WHEN id = :first THEN 'CORRIDOR' ELSE 'DOORWAY' END
+                WHERE id IN (:first, :second)
+                """).param("first", id(41)).param("second", id(42)).update());
+        var indoor = route(31, 21, false);
+        assertThat(indoor.at("/instructions/0/text").asString()).isEqualTo("Sigue por el pasillo.");
+        assertThat(indoor.at("/instructions/1/text").asString()).isEqualTo("Cruza la puerta.");
         changeLength(45, "49.999");
         var closer = route(31, 21, false);
         assertThat(closer.path("destinationAccessPointId").asString()).isEqualTo(id(40).toString());
         assertThat(closer.path("distanceMeters").decimalValue()).isEqualByComparingTo("49.999");
+        assertThat(closer.at("/instructions/0/text").asString())
+                .isEqualTo("Continúa hasta el siguiente punto de navegación.");
     }
 
     @Test
@@ -121,6 +131,7 @@ class RoutingPostgisTest {
         assertThat(result.path("distanceMeters").doubleValue()).isEqualTo(60);
         assertThat(result.at("/segments/0/segmentId").asString()).isEqualTo(id(43).toString());
         assertThat(result.at("/segments/1/segmentId").asString()).isEqualTo(id(44).toString());
+        assertThat(result.at("/instructions/1/text").asString()).isEqualTo("Utiliza la rampa.");
         assertThat(result.at("/geometry/features/1/geometry/coordinates").toString())
                 .isEqualTo("[[0.0,0.0],[0.0,0.001]]");
         owner(() -> writer.sql("""
@@ -183,6 +194,7 @@ class RoutingPostgisTest {
         var result = route(32, 21, false);
         assertThat(result.at("/segments/0/toFloorId").asString()).isEqualTo(id(52).toString());
         assertThat(result.at("/instructions/0/kind").asString()).isEqualTo("CHANGE_LEVEL");
+        assertThat(result.at("/instructions/0/text").asString()).isEqualTo("Cambia de nivel. Utiliza las escaleras.");
         assertThat(result.at("/geometry/features/1/geometry/type").asString()).isEqualTo("Point");
         assertThat(result.path("geometry").toString()).doesNotContain("LineString");
         owner(() -> writer.sql("UPDATE navispace.building SET publication_restricted = true WHERE id = :id")

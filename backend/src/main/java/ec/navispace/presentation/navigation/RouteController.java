@@ -109,37 +109,44 @@ public class RouteController {
 
     @ExceptionHandler({InvalidRequest.class, HttpMessageNotReadableException.class})
     ResponseEntity<ProblemDetail> invalidRequest() {
-        return problem(HttpStatus.BAD_REQUEST, "INVALID_ROUTE_REQUEST", "The route request is malformed.");
+        return problem(HttpStatus.BAD_REQUEST, "INVALID_ROUTE_REQUEST",
+                "Solicitud de ruta no válida", "Revisa los datos de la solicitud de ruta.");
     }
 
     @ExceptionHandler({UnsupportedFormat.class, HttpMediaTypeNotSupportedException.class})
     ResponseEntity<ProblemDetail> unsupportedFormat() {
-        return problem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "Send the route request as application/json.");
+        return problem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
+                "Formato no admitido", "Envía la solicitud de ruta en formato application/json.");
     }
 
     @ExceptionHandler(UnsupportedMobility.class)
     ResponseEntity<ProblemDetail> unsupportedMobility() {
-        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "UNSUPPORTED_MOBILITY_CRITERIA", "The requested mobility criteria are not supported.");
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "UNSUPPORTED_MOBILITY_CRITERIA",
+                "Criterios de movilidad no admitidos", "Los criterios de movilidad seleccionados no están disponibles.");
     }
 
     @ExceptionHandler(RouteCalculation.Failure.class)
     ResponseEntity<ProblemDetail> calculationFailed(RouteCalculation.Failure failure) {
         return switch (failure.kind()) {
-            case SPACE_NOT_FOUND -> problem(HttpStatus.NOT_FOUND, "SPACE_NOT_FOUND", "The public space was not found.");
+            case SPACE_NOT_FOUND -> problem(HttpStatus.NOT_FOUND, "SPACE_NOT_FOUND",
+                    "Espacio no encontrado", "No se encontró el espacio solicitado.");
             case INVALID_SELECTION -> problem(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_ROUTE_SELECTION",
-                    "Select a valid origin and destination for this space.");
-            case UNAVAILABLE -> problem(HttpStatus.SERVICE_UNAVAILABLE, "ROUTING_UNAVAILABLE", "Routing is temporarily unavailable.");
+                    "Origen o destino no válido", "Selecciona un origen y un destino válidos para este espacio.");
+            case UNAVAILABLE -> problem(HttpStatus.SERVICE_UNAVAILABLE, "ROUTING_UNAVAILABLE",
+                    "Cálculo de rutas no disponible", "El cálculo de rutas no está disponible por el momento. Inténtalo más tarde.");
         };
     }
 
     @ExceptionHandler(RuntimeException.class)
     ResponseEntity<ProblemDetail> unexpectedFailure(RuntimeException failure) {
         LOG.error("Route calculation failed ({})", failure.getClass().getSimpleName());
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "ROUTING_ERROR", "The route calculation failed.");
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "ROUTING_ERROR",
+                "Error al calcular la ruta", "No se pudo calcular la ruta. Vuelve a intentarlo.");
     }
 
-    private static ResponseEntity<ProblemDetail> problem(HttpStatus status, String code, String detail) {
+    private static ResponseEntity<ProblemDetail> problem(HttpStatus status, String code, String title, String detail) {
         ProblemDetail body = ProblemDetail.forStatusAndDetail(status, detail);
+        body.setTitle(title);
         body.setType(URI.create("urn:navispace:problem:" + code.toLowerCase(Locale.ROOT).replace('_', '-')));
         body.setInstance(URI.create("urn:uuid:" + UUID.randomUUID()));
         body.setProperty("code", code);

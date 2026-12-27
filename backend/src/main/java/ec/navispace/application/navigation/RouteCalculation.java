@@ -48,10 +48,10 @@ public final class RouteCalculation {
             throw new Failure(FailureKind.INVALID_SELECTION);
         }
         String message = switch (journey.status()) {
-            case ROUTE_FOUND -> "A pedestrian route is available.";
-            case ALREADY_AT_DESTINATION -> "You are already at the destination access point.";
-            case NO_ROUTE -> stepFree ? "No route with verified step-free access is available."
-                    : "No pedestrian route is available.";
+            case ROUTE_FOUND -> "Hay una ruta peatonal disponible.";
+            case ALREADY_AT_DESTINATION -> "Ya estás en el acceso de tu destino.";
+            case NO_ROUTE -> stepFree ? "No hay una ruta disponible con acceso sin escalones verificado."
+                    : "No hay una ruta peatonal disponible.";
         };
         Point access = journey.destinationAccess();
         return new RouteResult(journey.status().name(), spaceId, originPointId, destinationPlaceId,
@@ -103,19 +103,19 @@ public final class RouteCalculation {
         for (Traversal step : journey.traversals()) {
             boolean changeLevel = changesLevel(step);
             String action = switch (step.segment().connectionType()) {
-                case PATH -> "Follow the path.";
-                case CORRIDOR -> "Follow the corridor.";
-                case DOORWAY -> "Pass through the doorway.";
-                case STAIRS -> "Take the stairs.";
-                case RAMP -> "Use the ramp.";
-                case ELEVATOR -> "Take the elevator.";
-                case OTHER -> "Continue to the next navigation point.";
+                case PATH -> "Sigue el camino.";
+                case CORRIDOR -> "Sigue por el pasillo.";
+                case DOORWAY -> "Cruza la puerta.";
+                case STAIRS -> "Utiliza las escaleras.";
+                case RAMP -> "Utiliza la rampa.";
+                case ELEVATOR -> "Toma el ascensor.";
+                case OTHER -> "Continúa hasta el siguiente punto de navegación.";
             };
             instructions.add(new Instruction(changeLevel ? "CHANGE_LEVEL" : "CONTINUE",
-                    changeLevel ? "Change level. " + action : action,
+                    changeLevel ? "Cambia de nivel. " + action : action,
                     step.segment().id(), step.from().floorId(), step.to().floorId()));
         }
-        instructions.add(new Instruction("ARRIVAL", "You have reached the destination access point.",
+        instructions.add(new Instruction("ARRIVAL", "Has llegado al acceso de tu destino.",
                 null, null, journey.destinationAccess().floorId()));
         return List.copyOf(instructions);
     }

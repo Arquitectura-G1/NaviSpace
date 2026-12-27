@@ -51,6 +51,7 @@ class RouteControllerTest {
     private static final UUID VERTICAL_SPACE = id(291);
     private static final UUID HIDDEN_SPACE = id(391);
     private static final UUID UNAVAILABLE_SPACE = id(491);
+    private static final UUID ERROR_SPACE = id(492);
     private static JsonNode schemas;
 
     @LocalServerPort
@@ -68,6 +69,10 @@ class RouteControllerTest {
     void foundRouteUsesOrderedFeaturesAndContractFields() throws Exception {
         JsonNode result = post(SPACE, request(STANDARD.a().id(), STANDARD.destination().id(), "[]"), 200);
         assertRoute(result, "RouteFound", "ROUTE_FOUND", SPACE, STANDARD.a().id(), STANDARD.destination().id());
+        assertThat(result.path("message").stringValue()).isEqualTo("Hay una ruta peatonal disponible.");
+        assertThat(result.at("/instructions/0/text").stringValue()).isEqualTo("Sigue el camino.");
+        assertThat(result.at("/instructions/1/text").stringValue()).isEqualTo("Utiliza las escaleras.");
+        assertThat(result.at("/instructions/2/text").stringValue()).isEqualTo("Has llegado al acceso de tu destino.");
         assertThat(result.path("destinationAccessPointId").stringValue()).isEqualTo(STANDARD.d().id().toString());
         assertThat(result.path("distanceMeters").decimalValue()).isEqualByComparingTo("50");
         JsonNode segments = result.path("segments");
@@ -105,6 +110,8 @@ class RouteControllerTest {
         JsonNode instructions = result.path("instructions");
         assertThat(instructions.size()).isOne();
         assertThat(instructions.get(0).path("kind").stringValue()).isEqualTo("ALREADY_AT_DESTINATION");
+        assertThat(result.path("message").stringValue()).isEqualTo("Ya estás en el acceso de tu destino.");
+        assertThat(instructions.get(0).path("text")).isEqualTo(result.path("message"));
     }
 
     @Test
@@ -117,6 +124,11 @@ class RouteControllerTest {
         assertThat(result.path("segments").isEmpty()).isTrue();
         assertThat(result.path("geometry").path("features").isEmpty()).isTrue();
         assertThat(result.path("instructions").isEmpty()).isTrue();
+        assertThat(result.path("message").stringValue()).isEqualTo("No hay una ruta peatonal disponible.");
+        JsonNode stepFree = post(space, request(OTHER_SPACE.a().id(), OTHER_SPACE.destination().id(), "[\"STEP_FREE\"]"), 200);
+        assertThat(stepFree.path("status").stringValue()).isEqualTo("NO_ROUTE");
+        assertThat(stepFree.path("message").stringValue())
+                .isEqualTo("No hay una ruta disponible con acceso sin escalones verificado.");
     }
 
     @Test
@@ -135,6 +147,7 @@ class RouteControllerTest {
         assertThat(features.get(1).path("properties").path("floorId").stringValue()).isEqualTo(id(231).toString());
         assertThat(features.get(1).path("properties").path("toFloorId").stringValue()).isEqualTo(id(232).toString());
         assertThat(result.path("instructions").get(0).path("kind").stringValue()).isEqualTo("CHANGE_LEVEL");
+        assertThat(result.at("/instructions/0/text").stringValue()).isEqualTo("Cambia de nivel. Toma el ascensor.");
     }
 
     @Test
@@ -184,6 +197,13 @@ class RouteControllerTest {
     void unavailableRepositoryReturnsServiceUnavailable() throws Exception {
         assertProblem(post(UNAVAILABLE_SPACE, request(STANDARD.a().id(), STANDARD.destination().id(), "[]"), 503),
                 503, "ROUTING_UNAVAILABLE");
+    }
+
+    @Test
+    void unexpectedFailureReturnsASanitizedProblem() throws Exception {
+        JsonNode error = post(ERROR_SPACE, request(STANDARD.a().id(), STANDARD.destination().id(), "[]"), 500);
+        assertProblem(error, 500, "ROUTING_ERROR");
+        assertThat(error.toString()).doesNotContain("Internal test failure");
     }
 
     private static String request(UUID origin, UUID destination, String mobility) {
@@ -237,6 +257,26 @@ class RouteControllerTest {
         assertFields("Problem", body);
         assertThat(body.path("status").intValue()).isEqualTo(status);
         assertThat(body.path("code").stringValue()).isEqualTo(code);
+        assertThat(body.path("type").stringValue()).isEqualTo("urn:navispace:problem:"
+                + code.toLowerCase(java.util.Locale.ROOT).replace('_', '-'));
+        var expected = switch (code) {
+            case "INVALID_ROUTE_REQUEST" -> List.of("Solicitud de ruta no válida",
+                    "Revisa los datos de la solicitud de ruta.");
+            case "UNSUPPORTED_MEDIA_TYPE" -> List.of("Formato no admitido",
+                    "Envía la solicitud de ruta en formato application/json.");
+            case "UNSUPPORTED_MOBILITY_CRITERIA" -> List.of("Criterios de movilidad no admitidos",
+                    "Los criterios de movilidad seleccionados no están disponibles.");
+            case "SPACE_NOT_FOUND" -> List.of("Espacio no encontrado",
+                    "No se encontró el espacio solicitado.");
+            case "INVALID_ROUTE_SELECTION" -> List.of("Origen o destino no válido",
+                    "Selecciona un origen y un destino válidos para este espacio.");
+            case "ROUTING_UNAVAILABLE" -> List.of("Cálculo de rutas no disponible",
+                    "El cálculo de rutas no está disponible por el momento. Inténtalo más tarde.");
+            case "ROUTING_ERROR" -> List.of("Error al calcular la ruta",
+                    "No se pudo calcular la ruta. Vuelve a intentarlo.");
+            default -> throw new AssertionError("Unexpected problem code " + code);
+        };
+        assertThat(List.of(body.path("title").stringValue(), body.path("detail").stringValue())).isEqualTo(expected);
         assertThat(body.path("instance").stringValue()).startsWith("urn:uuid:");
     }
 
@@ -261,6 +301,9 @@ class RouteControllerTest {
             Map<UUID, NavigationGraph> graphs = Map.of(SPACE, STANDARD.graph(), DISCONNECTED.scope().spaceId(), DISCONNECTED,
                     VERTICAL_SPACE, verticalGraph(), HIDDEN_SPACE, hidden);
             return spaceId -> {
+                if (spaceId.equals(ERROR_SPACE)) {
+                    throw new IllegalStateException("Internal test failure");
+                }
                 if (spaceId.equals(UNAVAILABLE_SPACE)) {
                     throw new NavigationGraphRepository.Unavailable();
                 }
