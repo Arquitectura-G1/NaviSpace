@@ -19,7 +19,7 @@ import static ec.navispace.cu02.Scenario.Mobility.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class Cu02ComparisonTest {
-    private static UUID id(long n) {
+    static UUID id(long n) {
         return new UUID(0x4000L, Long.MIN_VALUE + n);
     }
 
@@ -73,6 +73,27 @@ class Cu02ComparisonTest {
         };
         check(new ReferenceRoute(reversed));
         assertNull(memory.read(id(99), LAB));
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "NAVI_TEST_JDBC_URL", matches = ".+")
+    void sameCasesAgainstMemoryAndReadOnlyPostgisFixture() throws Exception {
+        var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                System.getenv("NAVI_TEST_JDBC_URL"), "navispace_runtime", System.getenv("NAVI_TEST_DB_PASSWORD"));
+        var spatial = new PostgisFixtureNetwork(org.springframework.jdbc.core.simple.JdbcClient.create(source));
+        var memory = new ReferenceRoute(network(EDGES));
+        var database = new ReferenceRoute(spatial);
+        check(memory);
+        check(database);
+        assertNull(spatial.read(id(99), LAB));
+    }
+
+    @Test
+    void aReaderFailureIsNeverReportedAsNoRoute() {
+        var failure = new IllegalStateException("Reader unavailable");
+        var route = new ReferenceRoute((space, place) -> { throw failure; });
+        assertSame(failure, assertThrows(IllegalStateException.class,
+                () -> route.calculate(new Scenario(SPACE, A, ISLAND, false))));
     }
 
     @Test

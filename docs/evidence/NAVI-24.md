@@ -19,6 +19,21 @@ flowchart LR
 
 ## Datos sintéticos comunes
 
+La [historia HU-V3-04](https://navispace-atlassian-net.atlassian.net/wiki/spaces/NAVI/pages/7077892) v3 designa el puerto LeerRedPublicada. NAVI-21 define su firma y la instantánea. Este ensayo se limita al contrato local de pruebas hasta que se integre ese puerto.
+
+Con NAVI_TEST_JDBC_URL y NAVI_TEST_DB_PASSWORD configurados para el rol de ejecución de una instancia PostGIS aislada, repite `./mvnw verify`. PostgisFixtureNetwork usa JdbcClient y una sola consulta sin escrituras. Reconstruye la red sintética mediante coordenadas planas en metros y calcula longitudes con ST_Length. El acceso desconectado permanece en la red aunque carezca de arcos. La misma referencia ejecuta los siete casos con ambos lectores. Una excepción del lector se propaga y se distingue de NO_ROUTE.
+
+```mermaid
+flowchart LR
+  REST[Adaptador HTTP] --> In[CalcularRuta]
+  Core[CU02] -. implementa .-> In
+  Core --> Out[LeerRedPublicada]
+  DB[PostGIS] -. implementa .-> Out
+  Mem[Memoria] -. implementa .-> Out
+```
+
+El diagrama representa el objetivo de V3. El ensayo con PostGIS real y datos sintéticos comprueba la sustitución del lector de prueba. Sigue pendiente medir el comportamiento del núcleo de NAVI-19 con el adaptador productivo de NAVI-21 y la referencia V2.
+
 Solo en entornos aislados autorizados. Los UUID se forman con id(n) en Cu02ComparisonTest. Espacio 1, lugar 2 con acceso D y lugar 3 con acceso E desconectado. A,B,C,D,E corresponden a 10,11,12,13,14. Orígenes seleccionables y lugares publicados en el escenario de prueba. El identificador 99 se reserva para una referencia ausente. Todos los arcos de prueba son dirigidos. 20 une A y B con 12 m y escalones, 21 une B y D con 8 m y compatibilidad desconocida. 22 une A y C con 18 m y 23 une C y D con 16 m, ambos compatibles con STEP_FREE. No modificar la muestra real.
 
 | Solicitud | Resultado requerido |
