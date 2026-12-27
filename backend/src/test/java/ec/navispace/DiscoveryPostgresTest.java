@@ -32,6 +32,18 @@ class DiscoveryPostgresTest {
         assertThat(page.page().totalElements()).isOne();
         assertThat(page.items().getFirst().placeId().getLeastSignificantBits()).isOne();
         assertThat(page.items().getFirst().navigable()).isFalse();
+        var second = discovery.search(other, "HIDRÁULICA", null, "PLACE",
+                BigInteger.ZERO, 20).orElseThrow();
+        assertThat(second.items()).hasSize(1);
+        assertThat(second.items().getFirst().placeId().getLeastSignificantBits()).isEqualTo(2);
+        assertThat(second.items().getFirst().id()).isNotEqualTo(page.items().getFirst().id());
+        var empty = discovery.search(new UUID(0, 3), "Hidraulica", null, "PLACE",
+                BigInteger.ZERO, 20).orElseThrow();
+        assertThat(empty.items()).isEmpty();
+        assertThat(empty.page().totalElements()).isZero();
+        assertThat(empty.page().totalPages()).isZero();
+        assertThat(discovery.search(new UUID(0, 4), "Hidraulica", null, "PLACE",
+                BigInteger.ZERO, 20)).isEmpty();
         assertThat(discovery.points(new UUID(0, 3), null, BigInteger.ZERO, 20).orElseThrow().items()).isEmpty();
         assertThat(discovery.points(new UUID(0, 4), null, BigInteger.ZERO, 20)).isEmpty();
         assertThat(discovery.search(other, "%' OR 1=1", null, null, BigInteger.ZERO, 20)

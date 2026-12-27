@@ -20,7 +20,8 @@ class PublicDiscoveryTest {
     private static final PointSummary DOOR = new PointSummary(UUID.randomUUID(), "Acceso al laboratorio", LOCATION, FLOOR, LAB);
 
     private static SearchItem item(String name, String code, String category, Kind kind, UUID place, boolean navigable) {
-        return new SearchItem(kind, UUID.randomUUID(), name, code, category, place, null, navigable, null);
+        UUID id = kind == Kind.PLACE ? place : UUID.randomUUID();
+        return new SearchItem(kind, id, name, code, category, place, null, navigable, null);
     }
 
     private static final SearchItem EXACT = item("Hidráulica", "A", "LABORATORIO", Kind.PLACE, UUID.randomUUID(), false);
@@ -73,5 +74,15 @@ class PublicDiscoveryTest {
         assertEquals(List.of(DOOR), DISCOVERY.points(SPACE, FLOOR, ZERO, 20).orElseThrow().items());
         assertEquals(DOOR.placeId(), SUBSTRING.placeId());
         assertNotEquals(DOOR.id(), SUBSTRING.placeId());
+    }
+
+    @Test void aServiceAndItsPlaceRemainSeparateWhenPaginating() {
+        var first = DISCOVERY.search(SPACE, "hidraulica", null, null, ZERO, 3).orElseThrow();
+        var second = DISCOVERY.search(SPACE, "hidraulica", null, null, BigInteger.ONE, 3).orElseThrow();
+        assertEquals(List.of(EXACT, PREFIX, SERVICE), first.items());
+        assertEquals(List.of(SUBSTRING), second.items());
+        assertEquals(4, second.page().totalElements());
+        assertEquals(SUBSTRING.id(), SERVICE.placeId());
+        assertNotEquals(SERVICE.id(), SERVICE.placeId());
     }
 }

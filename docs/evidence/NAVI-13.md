@@ -17,7 +17,20 @@ Contraste del 26/12 con NAVI-13 y NAVI-11, DDD v12 y V1 v17 de Confluence. Los e
 
 La rama incorpora develop 0f656f9 con #4 y #11. La migración V3 proporciona public_selectable_point. En la base sin modificaciones, UCE-FICA devuelve 200 sin puntos elegibles y 503 en búsqueda por ausencia de public_search_item. No se publicaron los datos provisionales. La paginación usa PageRequest y PublicCatalog.PageMeta del catálogo. El ordenamiento se realiza en memoria dentro del espacio visible.
 
-La [consulta a Darwin en NAVI-11](https://navispace-atlassian-net.atlassian.net/browse/NAVI-11?focusedCommentId=10027) pide acordar una categoría explícita procedente del directorio institucional validado, según R02 del DDD. INDOOR y OUTDOOR describen la ubicación. Faltan la fuente autorizada, la relación y visibilidad de servicios, y una migración acordada. Las columnas esperadas figuran en backend/README.md y JdbcDiscoveryReader. Mantener el acceso de runtime limitado a las proyecciones públicas.
+Darwin [confirmó el acuerdo en NAVI-11](https://navispace-atlassian-net.atlassian.net/browse/NAVI-11?focusedCommentId=10028) y asumió la migración compartida en [NAVI-26](https://navispace-atlassian-net.atlassian.net/browse/NAVI-26). NAVI-13 conserva el lector y los endpoints. Las columnas acordadas figuran en backend/README.md y JdbcDiscoveryReader.
+
+| Relación del DDD | Contrato confirmado | Cobertura del consumidor |
+| --- | --- | --- |
+| R02 · PLACE | La categoría procede del directorio institucional validado. INDOOR y OUTDOOR describen la ubicación. Para el lugar, id y placeId coinciden. | DiscoveryLabHttpTest compara nombre con y sin tilde, código y categoría. Comprueba la puerta y el lugar sin acceso habilitado. |
+| R03 · SERVICE | La ficha publicada aporta la categoría del servicio. Debe estar disponible, sin restricciones y vinculada a un establecimiento y un lugar público de la misma organización y espacio. El id identifica el servicio y placeId identifica el lugar. | DiscoveryHttpTest usa una ficha sintética para comprobar filtros e identificadores. PublicDiscoveryTest conserva ambos resultados al paginar. Sin fichas, DiscoveryLabHttpTest exige una página vacía con HTTP 200. |
+
+La vista de NAVI-26 es responsable de excluir categorías no acreditadas, registros restringidos y vínculos inválidos. La categoría de Hidráulica aún no está acreditada. Ninguna de las pruebas del consumidor certifica la implementación de esos filtros en la futura vista. El lector no consulta tablas privadas. DiscoveryPostgresTest contrasta dos espacios con el mismo nombre de lugar, un espacio público vacío y un identificador inexistente.
+
+### Comprobación pendiente con la migración de NAVI-26
+
+1. En una base desechable con las migraciones oficiales, sin instalar ninguno de los SQL de prueba de NAVI-13, resolver el espacio público por código y ejecutar las solicitudes anteriores con el rol runtime.
+2. Exigir 200 para la búsqueda. Sin publicaciones elegibles, verificar items vacío y ambos totales en cero. Una vista ausente o una caída de la base debe producir un error. DiscoveryHttpTest reproduce por separado el estado SQL 42P01 y la indisponibilidad de conexión.
+3. Con la muestra autorizada de NAVI-26, comparar los resultados de Hidraulica e HIDRÁULICA y comprobar que el placeId del laboratorio coincida con el de su puerta. Repetir con un lugar sin acceso elegible y verificar navigable=false. Validar también los filtros de SERVICE, el aislamiento y los permisos sobre las tablas privadas. Conservar el SHA de ambas ramas, la versión de Flyway y las respuestas.
 
 ## Evidencia HTTP del laboratorio
 

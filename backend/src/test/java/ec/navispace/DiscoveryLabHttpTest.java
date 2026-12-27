@@ -7,8 +7,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,8 +30,8 @@ class DiscoveryLabHttpTest {
     @LocalServerPort private int port;
     @Autowired private JdbcClient runtime;
 
-    @Test
-    void labSearchMatchesItsPublicDoorAndKeepsOriginDistinct() throws Exception {
+    @BeforeEach
+    void requireDedicatedDatabaseAndRestrictedReader() {
         assertThat(runtime.sql("SELECT current_database()").query(String.class).single())
                 .isEqualTo("navispace_discovery_http_test");
         assertThat(runtime.sql("SELECT current_user").query(String.class).single()).isEqualTo("navispace_runtime");
@@ -37,6 +39,10 @@ class DiscoveryLabHttpTest {
                 SELECT has_table_privilege('navispace.place', 'SELECT')
                     OR has_table_privilege('navispace.navigation_point', 'SELECT')
                 """).query(Boolean.class).single()).isFalse();
+    }
+
+    @Test
+    void labSearchMatchesItsPublicDoorAndKeepsOriginDistinct() throws Exception {
         try (var client = HttpClient.newHttpClient()) {
             var space = unique(get(client, ""), "code", "TEST-13");
             String path = "/" + UUID.fromString(space.required("id").asString());
@@ -44,6 +50,9 @@ class DiscoveryLabHttpTest {
             assertThat(results.required("items").size()).isOne();
             var lab = unique(results, "name", "Laboratorio de Hidráulica");
             var place = UUID.fromString(lab.required("placeId").asString());
+            assertThat(lab.required("id").asString()).isEqualTo(place.toString());
+            assertThat(get(client, path + "/search?q=HIDR%C3%81ULICA&kind=PLACE")).isEqualTo(results);
+            assertThat(get(client, path + "/search?q=lab-hid&category=laboratorio&kind=PLACE")).isEqualTo(results);
             assertThat(lab.required("navigable").asBoolean()).isTrue();
             assertThat(lab.required("category").asString()).isEqualTo("Laboratorio");
             var points = get(client, path + "/navigation-points");
@@ -56,6 +65,24 @@ class DiscoveryLabHttpTest {
             assertThat(get(client, path + "/navigation-points/" + doorId)).isEqualTo(door);
             var unavailable = unique(get(client, path + "/search?q=LAB-OFF"), "code", "LAB-OFF");
             assertThat(unavailable.required("navigable").asBoolean()).isFalse();
+        }
+    }
+
+    @Test
+    void spacesWithoutServiceRecordsDoNotExposePlacesAsServices() throws Exception {
+        try (var client = HttpClient.newHttpClient()) {
+            var space = unique(get(client, ""), "code", "TEST-13");
+            String path = "/" + UUID.fromString(space.required("id").asString()) + "/search?";
+            for (String query : List.of("q=Hidraulica&kind=SERVICE", "category=Laboratorio&kind=SERVICE",
+                    "q=sin-coincidencias&kind=PLACE")) {
+                var response = get(client, path + query);
+                assertThat(response.required("items").isArray()).isTrue();
+                assertThat(response.required("items").size()).isZero();
+                assertThat(response.required("promotions").size()).isZero();
+                assertThat(response.required("page")).isEqualTo(JSON.readTree("""
+                        {"page":0,"size":20,"totalElements":0,"totalPages":0}
+                        """));
+            }
         }
     }
 
