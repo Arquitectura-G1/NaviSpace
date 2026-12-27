@@ -32,6 +32,20 @@ La vista de NAVI-26 es responsable de excluir categorías no acreditadas, regist
 2. Exigir 200 para la búsqueda. Sin publicaciones elegibles, verificar items vacío y ambos totales en cero. Una vista ausente o una caída de la base debe producir un error. DiscoveryHttpTest reproduce por separado el estado SQL 42P01 y la indisponibilidad de conexión.
 3. Con la muestra autorizada de NAVI-26, comparar los resultados de Hidraulica e HIDRÁULICA y comprobar que el placeId del laboratorio coincida con el de su puerta. Repetir con un lugar sin acceso elegible y verificar navigable=false. Validar también los filtros de SERVICE, el aislamiento y los permisos sobre las tablas privadas. Conservar el SHA de ambas ramas, la versión de Flyway y las respuestas.
 
+## Respuestas de error · 27 de diciembre
+
+DiscoveryProblemHttpTest usa un servidor Spring Boot en puerto aleatorio y un lector de prueba. Repite cada petición y comprueba el estado HTTP, application/problem+json, Cache-Control no-store y los campos type, title, status, detail, instance y code. El formato de type es urn:navispace:problem seguido de dos puntos y el código en minúsculas con guiones. Cada respuesta utiliza un urn:uuid nuevo en instance. Las rutas, búsquedas y excepciones internas no se incluyen en el cuerpo.
+
+| HTTP | Código | Condición |
+| --- | --- | --- |
+| 400 | INVALID_PARAMETER | Tamaño de página fuera del intervalo permitido |
+| 404 | NOT_FOUND | Punto no disponible en el ámbito público |
+| 422 | MISSING_CRITERIA | Búsqueda sin término ni categoría |
+| 500 | CATALOG_ERROR | Error interno del lector o fallo de integridad |
+| 503 | CATALOG_UNAVAILABLE | Vista ausente o conexión no disponible |
+
+Desde backend ejecutar `./mvnw -Dtest=DiscoveryProblemHttpTest test`. Las cinco pruebas fallaron antes de la corrección y pasaron después. Una comprobación HTTP adicional con el piloto en PostGIS V1–V3 devolvió 404 con tipo urn:navispace:problem:not-found y 503 con tipo urn:navispace:problem:catalog-unavailable. Ambos usaron títulos en español e identificadores de incidencia distintos. La segunda respuesta debe volver a comprobarse tras incorporar la vista de NAVI-26.
+
 ## Evidencia HTTP del laboratorio
 
 Prueba local con Spring Boot en puerto aleatorio y PostgreSQL 18.7/PostGIS 3.7.0. Datos sintéticos en TEST-13, separados de UCE-FICA. La prueba ejecuta los GET con navispace_runtime, comprueba que carece de SELECT en place y navigation_point y resuelve el espacio por código. Se usa la vista de puntos de V3. La vista de búsqueda de este ensayo solo cubre PLACE y obtiene la categoría de una lista explícita de prueba.
