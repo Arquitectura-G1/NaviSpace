@@ -77,13 +77,25 @@ WHERE s.organization_id = :organization_id AND s.id = :space_id
 ORDER BY e.cartographic_key, e.id, m.mobility_code;
 ```
 
-Estas consultas incluyen datos provisionales para inspección. El rol `navispace_runtime` solo puede leer `public_space` y `public_map_feature` del catálogo. Para las tareas futuras se propone un repositorio interno con `JdbcClient`, autorización por organización y espacio, y permisos `SELECT` acotados a proyecciones dedicadas. El mapa público sigue sirviendo únicamente sus geometrías autorizadas.
+These diagnostic queries require an authorized operator. The runtime role cannot query the underlying tables.
+
+### NAVI-15 · Production routing and discovery
+
+Apply Flyway through V3 with the migration launcher above before starting the runtime backend. The runtime user reads the public catalog views and can execute `navispace.navigation_graph(uuid)`. The owner-only helpers apply floor and building visibility. One statement reads a public space and its organization, visible places, selectable points and eligible directed segments. Only the evidence indicator and date accompany the STEP_FREE status. Java selects the access and computes the route in integer millimeters.
+
+POST `/api/v1/public/spaces/{spaceId}/routes/calculate` accepts `originPointId`, `destinationPlaceId` and `mobilityCodes` (empty or containing STEP_FREE). The [HTTP captures](../docs/evidence/NAVI-15.md) include the provisional pilot. It returns 422 because its entrance and destination are unavailable for navigation. A valid disconnected selection returns 200 with NO_ROUTE. An unavailable database returns 503.
+
+**NAVI-13 handoff** (PR #7, 8937d86). The security-barrier view `navispace.public_selectable_point` supplies required UUIDs `physical_space_id` and `id`, nullable text `name`, required WGS84 doubles `longitude` and `latitude`, and nullable UUIDs `floor_id` and `place_id`. Published, available, unrestricted points qualify only when their referenced place, floor, building and space are visible. V2 has no separate selection flag. The view does not require a connected route.
+
+The proposed `navispace.public_search_item` still needs an approved category source and service model. PR #7 expects required UUIDs `physical_space_id`, `id`, `place_id`, required text `kind` (PLACE or SERVICE), `name`, `category` (1–80 characters), boolean `navigable`, nullable text `code`, nullable UUID `floor_id` and nullable paired doubles `longitude`, `latitude`. V2 only distinguishes INDOOR and OUTDOOR. It cannot supply real categories or service-to-place links and service visibility. The eventual projection must retain visible items without eligible access as non-navigable. V3 leaves this view undefined.
 
 ### Pruebas de integración espacial
 
-Para ejecutar también las pruebas de integración de NAVI-11, usa exclusivamente la base aislada recién aprovisionada o la que ya contiene sus fixtures. El segundo archivo de credenciales habilita `PublicCatalogPostgisTest`, que carga el piloto y añade fixtures sintéticos exclusivos de pruebas.
+Use only a disposable Compose project with an empty catalog or its own integration fixtures. The example assumes the isolated project, port and credentials from the pilot instructions above. Never mark a shared or persistent database as disposable. Routing tests check the database marker before writing fixtures, use separate organizations and remove their own rows after each test.
 
 ```powershell
+docker compose -p navispace-navi11-local --env-file .env -f deployment/compose.yaml -f deployment/compose.dev.yaml exec -T db psql -X -v ON_ERROR_STOP=1 -U navispace_admin -d navispace -c "ALTER DATABASE navispace SET navispace.routing_fixture = 'disposable'"
+if ($LASTEXITCODE) { throw 'Cannot prepare disposable database' }
 $env:NAVI_TEST_JDBC_URL = $env:NAVI_DB_JDBC_URL
 $env:NAVI_TEST_DB_PASSWORD = (Get-Content -Raw .secrets/runtime/spring.datasource.password).TrimEnd()
 $env:NAVI_TEST_MIGRATOR_PASSWORD_FILE = $env:NAVI_DB_MIGRATOR_PASSWORD_FILE
@@ -94,4 +106,4 @@ Pop-Location
 Remove-Item Env:NAVI_TEST_JDBC_URL, Env:NAVI_TEST_DB_PASSWORD, Env:NAVI_TEST_MIGRATOR_PASSWORD_FILE
 ```
 
-GitHub Actions ejecuta ambas suites contra la base descartable del job Docker y verifica que Surefire registre las nueve pruebas de `PublicCatalogPostgisTest` sin fallos, errores ni omisiones. Testcontainers sigue pendiente según ADR-024. La evidencia actual de integración utiliza PostgreSQL/PostGIS reales mediante Docker Compose.
+The Docker CI job requires fresh Surefire reports for PostgisTest (1), PublicCatalogPostgisTest (9) and RoutingPostgisTest (8). Any missing, skipped or unsuccessful case fails validation. Testcontainers remains pending under ADR-024. Integration evidence uses real PostgreSQL/PostGIS via Docker Compose.
