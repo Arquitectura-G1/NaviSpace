@@ -43,7 +43,7 @@ function fixture({missing=false,noRoute=false,invalidDistance=false,offline=fals
     if(url.pathname.endsWith('/routes/calculate')){
       assert.equal(method,'POST');
       if(failure) return new Response(null,{status:failure});
-      if(JSON.parse(body).destinationPlaceId!==place) return Response.json({
+      if(JSON.parse(body).destinationPlaceId===origin) return Response.json({
         status:422,type:'about:blank',title:'Invalid selection',code:'INVALID_SELECTION'
       },{status:422,headers:{'Content-Type':'application/problem+json'}});
       assert.deepEqual(JSON.parse(body),{originPointId:origin,destinationPlaceId:place,mobilityCodes:[]});
@@ -53,6 +53,18 @@ function fixture({missing=false,noRoute=false,invalidDistance=false,offline=fals
   };
   return {baseUrl:'http://localhost:8080',pilotPoints,fetchImpl,...(noRoute?{noRouteDestination:'Destino aislado'}:{})};
 }
+test('la selección inválida usa el punto conocido y nunca un UUID inventado',async()=>{
+  const args=fixture();
+  const requests=[];
+  await verifyFirstRoute({...args,checkInvalidSelection:true,fetchImpl:async (url,options)=>{
+    if(options.method==='POST') requests.push(JSON.parse(options.body));
+    return args.fetchImpl(url,options);
+  }});
+  assert.equal(requests.length,2);
+  assert.equal(requests[0].destinationPlaceId,requests[1].originPointId);
+  assert.notEqual(requests[0].destinationPlaceId,requests[1].destinationPlaceId);
+});
+
 test('ruta positiva con identidades resueltas y distancia coherente (sintético)',async()=>{
   const result=await verifyFirstRoute(fixture());assert.equal(result.status,'ROUTE_FOUND');assert.equal(result.distanceMeters,10);
 });

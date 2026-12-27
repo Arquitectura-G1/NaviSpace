@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { randomUUID } from 'node:crypto';
 
 const normalized = (s) => (s ?? '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 const uuid = (id) => typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
@@ -108,8 +107,10 @@ export async function verifyFirstRoute({ baseUrl, pilotPoints, fetchImpl = fetch
   assert.equal(place.navigable,true,'El destino no está habilitado para navegación');
   const body = {originPointId: origin.id, destinationPlaceId: place.placeId, mobilityCodes: []};
   if (checkInvalidSelection) {
+    // A known point is deliberately used in the wrong role. Never fabricate a destination.
+    assert.notEqual(origin.id, place.placeId, 'La prueba requiere un origen distinto del lugar');
     const problem = await request(path+'/routes/calculate', 'POST',
-      {...body, destinationPlaceId: randomUUID()}, 422);
+      {...body, destinationPlaceId: origin.id}, 422);
     assert.equal(problem.status, 422);
     for (const key of ['type', 'title', 'code']) assert.equal(typeof problem[key], 'string');
   }
@@ -164,7 +165,7 @@ export async function verifyFirstRoute({ baseUrl, pilotPoints, fetchImpl = fetch
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   try {
-    const baseUrl=process.env.NAVI_BASE_URL??'http://127.0.0.1:8080';
+    const baseUrl=process.env.BASE_URL??process.env.NAVI_BASE_URL??'http://127.0.0.1:8080';
     const noRouteDestination=process.env.NAVI_SYNTHETIC_DESTINATION;
     if(noRouteDestination) assert.equal(process.env.NAVI_SYNTHETIC_FIXTURE,'1','NO_ROUTE requiere una red aislada preparada');
     const pilotPoints=JSON.parse(await readFile(process.env.NAVI_PILOT_POINTS??'data/pilot/uce-fica/points.geojson','utf8'));
