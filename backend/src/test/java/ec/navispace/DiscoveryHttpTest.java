@@ -21,6 +21,7 @@ class DiscoveryHttpTest {
     private final UUID space = UUID.randomUUID();
     private final UUID door = UUID.randomUUID();
     private final UUID lab = UUID.randomUUID();
+    private final UUID unavailable = UUID.randomUUID();
     private final String base = "/api/v1/public/spaces/" + space;
     private final MockMvc http = MockMvcBuilders.standaloneSetup(new DiscoveryController(
             new PublicDiscovery(new PublicDiscovery.Reader() {
@@ -31,7 +32,8 @@ class DiscoveryHttpTest {
                 }
 
                 public Optional<List<SearchItem>> publishedCatalog(UUID id) {
-                    if (!space.equals(id)) throw new DataAccessResourceFailureException("private SQL");
+                    if (unavailable.equals(id)) throw new DataAccessResourceFailureException("private SQL");
+                    if (!space.equals(id)) return Optional.empty();
                     return Optional.of(List.of(new SearchItem(Kind.PLACE, lab, "Hidráulica", null,
                             "Laboratorio", lab, null, false, null)));
                 }
@@ -64,6 +66,32 @@ class DiscoveryHttpTest {
     }
 
     @Test
+    void emptySearchIsDifferentFromAnUnknownSpace() throws Exception {
+        http.perform(get(base + "/search").param("q", "sin coincidencias"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.page.totalElements").value(0))
+                .andExpect(jsonPath("$.promotions").isEmpty());
+        String missing = "/api/v1/public/spaces/" + UUID.randomUUID();
+        for (String suffix : List.of("/search?q=Hidraulica", "/navigation-points", "/navigation-points/" + door)) {
+            http.perform(get(missing + suffix)).andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        }
+    }
+
+    @Test
+    void searchAndAccessUseTheSamePlaceWithoutExposingTheDoorAsDestination() throws Exception {
+        http.perform(get(base + "/search").param("q", "HIDRÁULICA").param("kind", "PLACE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].placeId").value(lab.toString()))
+                .andExpect(jsonPath("$.items[0].name").value("Hidráulica"));
+        http.perform(get(base + "/navigation-points/" + door))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(door.toString()))
+                .andExpect(jsonPath("$.placeId").value(lab.toString()));
+    }
+
+    @Test
     void rejectsBadInputAndSanitizesFailures() throws Exception {
         for (String path : List.of("/search?q=x&size=0", "/search?kind=UNKNOWN&q=a", "/search?q=",
                 "/navigation-points?floorId=1-1-1-1-1", "/navigation-points?page=-1")) {
@@ -72,7 +100,7 @@ class DiscoveryHttpTest {
                     .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
         }
         http.perform(get(base + "/search")).andExpect(status().is(422));
-        http.perform(get("/api/v1/public/spaces/" + UUID.randomUUID() + "/search?q=a"))
+        http.perform(get("/api/v1/public/spaces/" + unavailable + "/search?q=a"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.detail").value("Catálogo no disponible."));
     }

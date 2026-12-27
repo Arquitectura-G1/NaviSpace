@@ -13,6 +13,10 @@ Invoke-RestMethod "$path/search?q=Hidraulica&kind=PLACE&page=0&size=20"
 
 ## Dependencia de datos
 
+Contraste del 26/12 con NAVI-13 y NAVI-11, DDD v12 y V1 v17 de Confluence. Los ejemplos HTTP sintéticos de DiscoveryHttpTest comprueban 200 sin coincidencias, 404 de ámbito, 422 sin criterios y 503 ante fallo de lectura. Se compara el placeId de la búsqueda con el del punto sin usar la puerta como destino.
+
+En una instancia aislada con la migración propuesta en el PR #11 (f4f90b5), el espacio UCE-FICA devolvió 200 sin puntos elegibles y 503 para búsqueda. La vista de puntos existe en esa revisión. Falta acordar con NAVI-11 la proyección de categorías, lugares, servicios y vínculos públicos. La entrada y la puerta del piloto siguen pendientes de validación autorizada. No se concedieron permisos sobre tablas privadas.
+
 El adaptador usa JdbcClient, con un único snapshot por operación. Requiere public_space y dos vistas **propuestas**, pendientes de acuerdo. En su ausencia responde 503. La migración V2 del PR #4 aún no las crea. El rol de ejecución solo debe leer proyecciones autorizadas.
 
 - public_selectable_point debe devolver exclusivamente puntos seleccionables, publicados y disponibles del espacio, con ubicación WGS84. Las referencias a lugar y piso deben ser públicas.
