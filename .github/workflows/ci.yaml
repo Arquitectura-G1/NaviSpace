@@ -315,8 +315,10 @@ jobs:
             echo 'Las pruebas de integración requieren el catálogo vacío de la base descartable.' >&2
             exit 1
           fi
-          report=backend/target/surefire-reports/TEST-ec.navispace.PublicCatalogPostgisTest.xml
-          rm -f -- "$report"
+          docker exec "$db_cid" psql -X -v ON_ERROR_STOP=1 -U navispace_admin -d navispace \
+            -c "ALTER DATABASE navispace SET navispace.routing_fixture = 'disposable'"
+          reports=backend/target/surefire-reports
+          rm -f -- "$reports"/TEST-ec.navispace.{PostgisTest,PublicCatalogPostgisTest,RoutingPostgisTest}.xml
           docker run --rm \
             --network "container:$db_cid" \
             -v "$PWD/backend:/workspace" \
@@ -329,22 +331,24 @@ jobs:
             -e NAVI_TEST_MIGRATOR_PASSWORD_FILE=/run/secrets/db-migrator \
             --entrypoint bash \
             eclipse-temurin:25.0.5.1_2-jdk-noble -ec \
-            'NAVI_TEST_DB_PASSWORD="$(cat /run/secrets/runtime/spring.datasource.password)"; export NAVI_TEST_DB_PASSWORD; ./mvnw --batch-mode --no-transfer-progress -Dtest=PostgisTest,PublicCatalogPostgisTest test'
-          python3 - "$report" <<'PY'
+            'NAVI_TEST_DB_PASSWORD="$(cat /run/secrets/runtime/spring.datasource.password)"; export NAVI_TEST_DB_PASSWORD; ./mvnw --batch-mode --no-transfer-progress -Dtest=PostgisTest,PublicCatalogPostgisTest,RoutingPostgisTest test'
+          python3 - "$reports" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
+          from pathlib import Path
 
-          name = "ec.navispace.PublicCatalogPostgisTest"
-          expected = {"tests": 9, "failures": 0, "errors": 0, "skipped": 0}
-          try:
-              suite = ET.parse(sys.argv[1]).getroot()
+          for test, total in {"PostgisTest": 1, "PublicCatalogPostgisTest": 9, "RoutingPostgisTest": 8}.items():
+              name = f"ec.navispace.{test}"
+              expected = {"tests": total, "failures": 0, "errors": 0, "skipped": 0}
+              suite = ET.parse(Path(sys.argv[1]) / f"TEST-{name}.xml").getroot()
               counts = {key: int(suite.attrib[key]) for key in expected}
-          except (OSError, ET.ParseError, KeyError, ValueError) as error:
-              sys.exit(f"Informe Surefire ausente o inválido para {name}: {error}")
-          if (suite.tag != "testsuite" or suite.get("name") != name or counts != expected
-                  or len(suite.findall("testcase")) != expected["tests"]):
-              sys.exit(f"Resultado inesperado de {name}: {counts}. Esperado: {expected}")
-          print(f"Surefire {name}: {counts}")
+              cases = suite.findall("testcase")
+              if (suite.tag != "testsuite" or suite.get("name") != name or counts != expected
+                      or len(cases) != total or len({case.attrib["name"] for case in cases}) != total
+                      or any(case.get("classname") != name or case.find("skipped") is not None
+                             or case.find("failure") is not None or case.find("error") is not None for case in cases)):
+                  sys.exit(f"Unexpected results for {name}: {counts}. Expected: {expected}")
+              print(f"Surefire {name}: {counts}")
           PY
 
       - name: Resumen sanitizado
