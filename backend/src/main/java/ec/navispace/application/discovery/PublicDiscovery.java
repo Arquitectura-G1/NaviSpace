@@ -1,5 +1,7 @@
 package ec.navispace.application.discovery;
 
+import ec.navispace.application.catalog.PublicCatalog.PageMeta;
+import ec.navispace.domain.catalog.PageRequest;
 import ec.navispace.domain.discovery.SearchCriteria;
 import ec.navispace.domain.discovery.SearchCriteria.Kind;
 import java.math.BigInteger;
@@ -51,26 +53,18 @@ public final class PublicDiscovery {
         }
     }
 
-    public record PageMeta(BigInteger page, int size, long totalElements, long totalPages) {}
     public record PointPage(List<PointSummary> items, PageMeta page) {}
     // Promotions are intentionally empty in this pilot; no fabricated offers.
     public record SearchResultPage(List<SearchItem> items, PageMeta page, List<Object> promotions) {}
 
-    private record Window(BigInteger page, int size) {
-        Window {
-            if (page.signum() < 0 || size < 1 || size > 100) {
-                throw new IllegalArgumentException("page >= 0 y size entre 1 y 100.");
-            }
-        }
-        <T> List<T> slice(List<T> all) {
-            BigInteger start = page.multiply(BigInteger.valueOf(size));
-            if (start.compareTo(BigInteger.valueOf(all.size())) >= 0) return List.of();
-            int index = start.intValueExact();
-            return List.copyOf(all.subList(index, (int) Math.min((long) index + size, all.size())));
-        }
-        PageMeta metadata(int total) {
-            return new PageMeta(page, size, total, (total + (long) size - 1) / size);
-        }
+    private static <T> List<T> slice(List<T> all, PageRequest request) {
+        long start = request.offset();
+        if (start >= all.size()) return List.of();
+        return List.copyOf(all.subList((int) start, (int) Math.min(start + request.size(), all.size())));
+    }
+
+    private static PageMeta metadata(PageRequest request, int total) {
+        return new PageMeta(request.page(), request.size(), total, request.totalPages(total));
     }
 
     private final Reader reader;
@@ -85,7 +79,7 @@ public final class PublicDiscovery {
     }
 
     public Optional<PointPage> points(UUID spaceId, UUID floorId, BigInteger page, int size) {
-        Window window = new Window(page, size);
+        PageRequest request = new PageRequest(page, size);
         return reader.selectablePoints(spaceId).map(points -> {
             List<PointSummary> sorted = points.stream()
                     .filter(p -> floorId == null || floorId.equals(p.floorId()))
@@ -93,13 +87,13 @@ public final class PublicDiscovery {
                                     ? null : SearchCriteria.normalize(p.name()), Comparator.nullsLast(Comparator.naturalOrder()))
                             .thenComparing(p -> p.id().toString()))
                     .toList();
-            return new PointPage(window.slice(sorted), window.metadata(sorted.size()));
+            return new PointPage(slice(sorted, request), metadata(request, sorted.size()));
         });
     }
 
     public Optional<SearchResultPage> search(UUID spaceId, String q, String category, String kind,
                                               BigInteger page, int size) {
-        Window window = new Window(page, size);
+        PageRequest request = new PageRequest(page, size);
         SearchCriteria criteria = SearchCriteria.from(q, category, kind);
         return reader.publishedCatalog(spaceId).map(items -> {
             record Ranked(SearchItem item, int rank) {}
@@ -112,7 +106,7 @@ public final class PublicDiscovery {
                             .thenComparing(i -> i.item().kind()))
                     .map(Ranked::item)
                     .toList();
-            return new SearchResultPage(window.slice(sorted), window.metadata(sorted.size()), List.of());
+            return new SearchResultPage(slice(sorted, request), metadata(request, sorted.size()), List.of());
         });
     }
 }
