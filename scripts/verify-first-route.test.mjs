@@ -5,7 +5,8 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { verifyFirstRoute } from './verify-first-route.mjs';
 
-function fixture({missing=false,noRoute=false,invalidDistance=false,offline=false, edit, failure}={}){
+function fixture({missing=false,noRoute=false,invalidDistance=false,offline=false, edit, failure,
+  spaceCode='UCE-FICA', omitDoor=false, wrongPlace=false}={}){
   const space=randomUUID(),origin=randomUUID(),place=randomUUID(),door=randomUUID();
   const p1=[-78.5,-0.2],p2=[-78.51,-0.2];
   const point=coordinates=>({type:'Point',coordinates});
@@ -35,10 +36,14 @@ function fixture({missing=false,noRoute=false,invalidDistance=false,offline=fals
     if(offline)throw new Error('offline');
     const url=new URL(raw);
     const response=(x)=>Response.json(x);
-    if(url.pathname.endsWith('/spaces'))return response(page([{id:space,code:'UCE-FICA'}]));
+    if(url.pathname.endsWith('/spaces'))return response(page([{id:space,code:spaceCode}]));
     if(url.pathname.endsWith('/map'))return Response.json({type:'FeatureCollection',
       features:[{properties:{kind:'BUILDING'}}]}, {headers:{'Content-Type':'application/geo+json'}});
-    if(url.pathname.endsWith('/navigation-points'))return response(page([{id:origin,name:'Entrada de la facultad',location:point(p1),placeId:null},{id:door,name:'Acceso',location:point(p2),placeId:place}]));
+    if(url.pathname.endsWith('/navigation-points')){
+      const points=[{id:origin,name:'Entrada de la facultad',location:point(p1),placeId:null}];
+      if(!omitDoor)points.push({id:door,name:'Acceso',location:point(p2),placeId:wrongPlace?randomUUID():place});
+      return response(page(points));
+    }
     if(url.pathname.endsWith('/search'))return response(page(missing?[]:[{id:place,placeId:place,kind:'PLACE',name:noRoute?'Destino aislado':'Laboratorio de Hidráulica',navigable:true}]));
     if(url.pathname.endsWith('/routes/calculate')){
       assert.equal(method,'POST');
@@ -53,6 +58,20 @@ function fixture({missing=false,noRoute=false,invalidDistance=false,offline=fals
   };
   return {baseUrl:'http://localhost:8080',pilotPoints,fetchImpl,...(noRoute?{noRouteDestination:'Destino aislado'}:{})};
 }
+test('la red de prueba no puede acreditar un resultado del piloto',async()=>{
+  const data=fixture({spaceCode:'TEST-17'});
+  await assert.rejects(verifyFirstRoute(data),/Espacio UCE-FICA/);
+  await assert.rejects(verifyFirstRoute({...fixture(),syntheticFixture:true}),/Espacio TEST-17/);
+  const result=await verifyFirstRoute({...data,syntheticFixture:true});
+  assert.equal(result.synthetic,true);
+  assert.equal(result.status,'ROUTE_FOUND');
+});
+test('la puerta calculada debe aparecer entre los puntos públicos',async()=>{
+  await assert.rejects(verifyFirstRoute(fixture({omitDoor:true})),/Acceso público del destino/);
+});
+test('el acceso calculado pertenece al lugar solicitado',async()=>{
+  await assert.rejects(verifyFirstRoute(fixture({wrongPlace:true})),/otro lugar/);
+});
 test('la selección inválida usa el punto conocido y nunca un UUID inventado',async()=>{
   const args=fixture();
   const requests=[];

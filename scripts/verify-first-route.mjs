@@ -47,7 +47,7 @@ function verifyGeometry(route, start, end) {
 }
 
 export async function verifyFirstRoute({ baseUrl, pilotPoints, fetchImpl = fetch, noRouteDestination,
-  checkInvalidSelection = false }) {
+  checkInvalidSelection = false, syntheticFixture = false }) {
   const base = new URL(baseUrl);
   assert(['http:', 'https:'].includes(base.protocol) && !base.username && !base.password && !base.search && !base.hash, 'URL base inválida');
   const root = base.href.replace(/\/+$/, '') + '/api/v1/public/spaces';
@@ -92,7 +92,8 @@ export async function verifyFirstRoute({ baseUrl, pilotPoints, fetchImpl = fetch
     }
     throw new Error('Límite de páginas excedido');
   }
-  const space=one(await pages(root), s=>s.code==='UCE-FICA', 'Espacio UCE-FICA');
+  const spaceCode=syntheticFixture ? 'TEST-17' : 'UCE-FICA';
+  const space=one(await pages(root), s=>s.code===spaceCode, 'Espacio '+spaceCode);
   const path=root+'/'+encodeURIComponent(space.id);
   const map=await request(path+'/map');
   assert.equal(map.type,'FeatureCollection');
@@ -104,6 +105,7 @@ export async function verifyFirstRoute({ baseUrl, pilotPoints, fetchImpl = fetch
   query.searchParams.set('kind','PLACE');
   const place=one(await pages(query.href),p=>p.kind==='PLACE'&&normalized(p.name)===normalized(noRouteDestination??'Laboratorio de Hidráulica'),'Destino');
   assert(uuid(place.placeId),'El resultado no tiene placeId válido');
+  assert.equal(place.id,place.placeId,'El identificador de PLACE debe coincidir con placeId');
   assert.equal(place.navigable,true,'El destino no está habilitado para navegación');
   const body = {originPointId: origin.id, destinationPlaceId: place.placeId, mobilityCodes: []};
   if (checkInvalidSelection) {
@@ -158,18 +160,23 @@ export async function verifyFirstRoute({ baseUrl, pilotPoints, fetchImpl = fetch
   near(marker(route,'ORIGIN'),pOrigin.geometry.coordinates);
   near(marker(route,'DESTINATION'),pDoor.geometry.coordinates);
   verifyGeometry(route, pOrigin.geometry.coordinates, pDoor.geometry.coordinates);
-  const access=points.find(p=>p.id===route.destinationAccessPointId);
-  if(access){assert.equal(access.placeId,place.placeId);near(access.location.coordinates,pDoor.geometry.coordinates);}
-  return {status:route.status, distanceMeters:route.distanceMeters, segments:route.segments.length, provisional:true};
+  const access=one(points,p=>p.id===route.destinationAccessPointId,'Acceso público del destino');
+  assert.equal(access.placeId,place.placeId,'El acceso corresponde a otro lugar');
+  near(access.location.coordinates,pDoor.geometry.coordinates);
+  return {status:route.status, distanceMeters:route.distanceMeters, segments:route.segments.length,
+    ...(syntheticFixture ? {synthetic:true} : {provisional:true})};
 }
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   try {
     const baseUrl=process.env.BASE_URL??process.env.NAVI_BASE_URL??'http://127.0.0.1:8080';
     const noRouteDestination=process.env.NAVI_SYNTHETIC_DESTINATION;
-    if(noRouteDestination) assert.equal(process.env.NAVI_SYNTHETIC_FIXTURE,'1','NO_ROUTE requiere una red aislada preparada');
-    const pilotPoints=JSON.parse(await readFile(process.env.NAVI_PILOT_POINTS??'data/pilot/uce-fica/points.geojson','utf8'));
+    const syntheticFixture=process.env.NAVI_SYNTHETIC_FIXTURE==='1';
+    if(noRouteDestination) assert(syntheticFixture,'NO_ROUTE requiere una red aislada preparada');
+    const reference=syntheticFixture ? new URL('./fixtures/route-points.geojson',import.meta.url)
+      : process.env.NAVI_PILOT_POINTS??'data/pilot/uce-fica/points.geojson';
+    const pilotPoints=JSON.parse(await readFile(reference,'utf8'));
     console.log(JSON.stringify(await verifyFirstRoute({baseUrl,pilotPoints,noRouteDestination,
-      checkInvalidSelection: true})));
+      checkInvalidSelection: true, syntheticFixture})));
   }catch(error){console.error('NAVI-17 FAIL:',error.message);process.exitCode=1;}
 }

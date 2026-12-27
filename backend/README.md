@@ -81,13 +81,34 @@ These diagnostic queries require an authorized operator. The runtime role cannot
 
 ### NAVI-15 · Production routing and discovery
 
-Apply Flyway through V3 with the migration launcher above before starting the runtime backend. The runtime user reads the public catalog views and can execute `navispace.navigation_graph(uuid)`. The owner-only helpers apply floor and building visibility. One statement reads a public space and its organization, visible places, selectable points and eligible directed segments. Only the evidence indicator and date accompany the STEP_FREE status. Java selects the access and computes the route in integer millimeters.
+Apply Flyway through V4 with the migration launcher above before starting the runtime backend. The runtime user reads the public catalog views and can execute `navispace.navigation_graph(uuid)`. The owner-only helpers apply floor and building visibility. One statement reads a public space and its organization, visible places, selectable points and eligible directed segments. Only the evidence indicator and date accompany the STEP_FREE status. Java selects the access and computes the route in integer millimeters.
 
 POST `/api/v1/public/spaces/{spaceId}/routes/calculate` accepts `originPointId`, `destinationPlaceId` and `mobilityCodes` (empty or containing STEP_FREE). The [HTTP captures](../docs/evidence/NAVI-15.md) include the provisional pilot. It returns 422 because its entrance and destination are unavailable for navigation. A valid disconnected selection returns 200 with NO_ROUTE. An unavailable database returns 503.
 
-**NAVI-13 handoff** (PR #7, 8937d86). The security-barrier view `navispace.public_selectable_point` supplies required UUIDs `physical_space_id` and `id`, nullable text `name`, required WGS84 doubles `longitude` and `latitude`, and nullable UUIDs `floor_id` and `place_id`. Published, available, unrestricted points qualify only when their referenced place, floor, building and space are visible. V2 has no separate selection flag. The view does not require a connected route.
+**NAVI-13 handoff.** The V3 security-barrier view `navispace.public_selectable_point` supplies required UUIDs `physical_space_id` and `id`, nullable text `name`, required WGS84 doubles `longitude` and `latitude`, and nullable UUIDs `floor_id` and `place_id`. A point must be published, available and unrestricted. Its referenced place, floor, building and space must also be visible.
 
-The proposed `navispace.public_search_item` still needs an approved category source and service model. PR #7 expects required UUIDs `physical_space_id`, `id`, `place_id`, required text `kind` (PLACE or SERVICE), `name`, `category` (1–80 characters), boolean `navigable`, nullable text `code`, nullable UUID `floor_id` and nullable paired doubles `longitude`, `latitude`. V2 only distinguishes INDOOR and OUTDOOR. It cannot supply real categories or service-to-place links and service visibility. The eventual projection must retain visible items without eligible access as non-navigable. V3 leaves this view undefined.
+### NAVI-26 · Public discovery persistence
+
+Run the migration launcher above through V4 before starting the NAVI-13 backend. V4 adds an empty private `navispace.place_category` table and the security-barrier view `navispace.public_search_item`. Existing places keep their map visibility and navigation settings. No category is inferred from a name, indoor/outdoor classification or map metadata. UCE-FICA has no approved category for `lab-hidraulica`, so its search is empty until the institution supplies eligible records.
+
+Under DDD R02 the spatial catalog maintains one explicit classification per place. Both organization and space must match the place through composite foreign keys. Record the authorized institutional directory in `directory_reference`. A category must contain 1–80 characters, include a letter or digit and contain no control characters. New assignments default to PENDING. Only VALIDATED assignments with a validation timestamp are searchable. PENDING and REJECTED assignments have no validation timestamp. When the source or classification changes, the responsible organization must revalidate the assignment. The database records the decision and cannot authenticate the directory itself.
+
+The runtime role gains SELECT only on the new view. It cannot read the source reference, validation record or private tables. The NAVI-13 reader starts at `public_space` and left joins the projection by `physical_space_id`, which distinguishes a hidden space from a public space with zero matches.
+
+| Columns | SQL type | Meaning |
+| --- | --- | --- |
+| physical_space_id, id, place_id | uuid | Space, result and destination identifiers. PLACE uses the place UUID for both result and destination. |
+| kind, name, category | text | PLACE, original institutional name and validated classification. |
+| code | text, nullable | Registered place code. |
+| floor_id | uuid, nullable | Public floor or null for outdoors. |
+| navigable | boolean | Navigation enabled with at least one selectable ACCESS linked to the place on the same floor, including two outdoor null floors. |
+| longitude, latitude | double precision, nullable | WGS84 coordinates of the registered point or two nulls. |
+
+V3 supplies inherited visibility. A missing eligible access leaves the result searchable with `navigable=false`. CU02 computes connectivity from an actual origin. Under DDD R03 a future SERVICE row requires a published listing, an available unrestricted service with its own category, an establishment and a public place in the same organization. Its result UUID must identify the service and its destination UUID must identify the linked place. No such source exists in V4, so there are zero SERVICE rows.
+
+V4 shares the private `routing_point` view between search and the graph function. Every selectable point keeps its identity, location and floor. Only ACCESS points carry a destination link into CU02. The public point association stays unchanged. An enabled place without a same-floor access yields 422 for routing. A valid access that cannot be reached from the origin yields 200 with NO_ROUTE.
+
+See [NAVI-26 integration evidence](../docs/evidence/NAVI-26.md) for the isolated PR #7 procedure and captured responses. The endpoints belong to NAVI-13.
 
 ### Pruebas de integración espacial
 
@@ -106,4 +127,4 @@ Pop-Location
 Remove-Item Env:NAVI_TEST_JDBC_URL, Env:NAVI_TEST_DB_PASSWORD, Env:NAVI_TEST_MIGRATOR_PASSWORD_FILE
 ```
 
-The Docker CI job requires fresh Surefire reports for PostgisTest (1), PublicCatalogPostgisTest (9) and RoutingPostgisTest (8). Any missing, skipped or unsuccessful case fails validation. Testcontainers remains pending under ADR-024. Integration evidence uses real PostgreSQL/PostGIS via Docker Compose.
+The Docker CI job requires fresh Surefire reports for PostgisTest (1), PublicCatalogPostgisTest (9), RoutingPostgisTest (9) and DiscoveryCatalogPostgisTest (6). Any missing, skipped or unsuccessful case fails validation. The discovery fixture uses a separate transaction per test and always rolls back. Testcontainers remains pending under ADR-024. Integration evidence uses real PostgreSQL/PostGIS via Docker Compose.
