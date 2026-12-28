@@ -1,9 +1,9 @@
-package ec.navispace.infrastructure.catalog;
+package ec.navispace.modules.spatial.infrastructure;
 
-import ec.navispace.application.catalog.PilotImport.Dataset;
-import ec.navispace.application.catalog.PilotImport.Feature;
-import ec.navispace.application.catalog.PilotImport.NavigationPoint;
-import ec.navispace.application.catalog.PilotImport.Segment;
+import ec.navispace.modules.spatial.application.PilotImport.Dataset;
+import ec.navispace.modules.spatial.application.PilotImport.Feature;
+import ec.navispace.modules.spatial.application.PilotImport.NavigationPoint;
+import ec.navispace.modules.spatial.application.PilotImport.Segment;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

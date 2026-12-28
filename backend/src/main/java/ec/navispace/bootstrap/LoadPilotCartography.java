@@ -1,8 +1,8 @@
 package ec.navispace.bootstrap;
 
-import ec.navispace.application.catalog.PilotImport;
-import ec.navispace.infrastructure.catalog.PilotGeoJson;
-import ec.navispace.infrastructure.catalog.PostgisPilotWriter;
+import ec.navispace.modules.spatial.application.PilotImport;
+import ec.navispace.modules.spatial.infrastructure.PilotGeoJson;
+import ec.navispace.modules.spatial.infrastructure.PostgisPilotWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

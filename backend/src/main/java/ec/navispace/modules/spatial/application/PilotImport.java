@@ -1,4 +1,4 @@
-package ec.navispace.application.catalog;
+package ec.navispace.modules.spatial.application;
 
 import java.util.List;
 import java.util.UUID;

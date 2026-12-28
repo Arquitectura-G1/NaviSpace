@@ -1,6 +1,5 @@
 package ec.navispace.application.discovery;
 
-import ec.navispace.application.catalog.PublicCatalog.PageMeta;
 import ec.navispace.domain.catalog.PageRequest;
 import ec.navispace.domain.discovery.SearchCriteria;
 import ec.navispace.domain.discovery.SearchCriteria.Kind;
@@ -52,7 +51,7 @@ public final class PublicDiscovery {
             Objects.requireNonNull(placeId);
         }
     }
-
+    public record PageMeta(BigInteger page, int size, long totalElements, long totalPages) {}
     public record PointPage(List<PointSummary> items, PageMeta page) {}
     // Promotions are intentionally empty in this pilot; no fabricated offers.
     public record SearchResultPage(List<SearchItem> items, PageMeta page, List<Object> promotions) {}

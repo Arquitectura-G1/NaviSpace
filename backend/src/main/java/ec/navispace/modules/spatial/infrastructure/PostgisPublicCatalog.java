@@ -1,10 +1,10 @@
-package ec.navispace.infrastructure.catalog;
+package ec.navispace.modules.spatial.infrastructure;
 
-import ec.navispace.application.catalog.PublicCatalog.FeatureProperties;
-import ec.navispace.application.catalog.PublicCatalog.MapFeature;
-import ec.navispace.application.catalog.PublicCatalog.Reader;
-import ec.navispace.application.catalog.PublicCatalog.SpaceSlice;
-import ec.navispace.application.catalog.PublicCatalog.SpaceSummary;
+import ec.navispace.modules.spatial.application.PublicCatalog.FeatureProperties;
+import ec.navispace.modules.spatial.application.PublicCatalog.MapFeature;
+import ec.navispace.modules.spatial.application.PublicCatalog.Reader;
+import ec.navispace.modules.spatial.application.PublicCatalog.SpaceSlice;
+import ec.navispace.modules.spatial.application.PublicCatalog.SpaceSummary;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
