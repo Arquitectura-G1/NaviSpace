@@ -214,13 +214,31 @@ describe('RoutePageView: outcomes', () => {
     expect(html).not.toContain('<ol');
   });
 
-  it('explains the disconnection for NO_ROUTE and invites changing the destination', () => {
-    const html = withOutcome({ phase: 'noRoute', result: noRoute });
+  it('shows the backend message for NO_ROUTE, with and without STEP_FREE, and tracks changes', () => {
+    const standard = 'No existe un recorrido entre esos puntos.';
+    const stepFree = 'No hay un recorrido sin escalones; existe una ruta estándar.';
 
-    expect(html).toContain('No hay un recorrido disponible');
-    expect(html).toContain('no están conectados');
-    expect(html).toContain('Cambia el destino');
-    expect(html).not.toContain('Distancia estimada');
+    for (const [avoidSteps, message] of [
+      [false, standard],
+      [true, stepFree],
+    ] as const) {
+      const html = withOutcome(
+        { phase: 'noRoute', result: { ...noRoute, message } },
+        { avoidSteps },
+      );
+
+      expect(html).toContain('No hay un recorrido disponible');
+      expect(html).toContain(`<p>${message}</p>`);
+      expect(html).not.toContain('no están conectados');
+      expect(html).not.toContain('Distancia estimada');
+    }
+
+    const changed = withOutcome({
+      phase: 'noRoute',
+      result: { ...noRoute, message: 'Otro mensaje del servidor' },
+    });
+    expect(changed).toContain('Otro mensaje del servidor');
+    expect(changed).not.toContain(standard);
   });
 
   it('asks to correct the selection on a 422, without a retry button', () => {

@@ -101,10 +101,7 @@ function OutcomePanel({
       return (
         <section className="route-page__result" role="status" aria-labelledby={headingId}>
           <h2 id={headingId}>No hay un recorrido disponible</h2>
-          <p>
-            El origen y el destino elegidos no están conectados. Cambia el destino o el punto de
-            partida para intentarlo de nuevo.
-          </p>
+          <p>{outcome.result.message}</p>
         </section>
       );
 
