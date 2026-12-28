@@ -113,6 +113,18 @@ describe('RoutePageView: space resolution', () => {
     expect(html).toContain('No se eligió ningún otro espacio');
   });
 
+  it('warns when several spaces share the code, and loads neither selectors nor map', () => {
+    const html = render({ space: { phase: 'ambiguous', requestId: 1 }, canCalculate: false });
+
+    expect(html).toContain('role="alert"');
+    expect(html).toContain(
+      'No se pudo identificar la facultad: hay más de un espacio publicado con el mismo código. No se cargó ningún mapa.',
+    );
+    expect(html).not.toContain('SELECTORES');
+    expect(html).not.toContain('MAPA');
+    expect(html).not.toContain('Cargando el espacio');
+  });
+
   it('offers a retry when the space could not be loaded, without technical details', () => {
     const html = render({ space: { phase: 'failed', requestId: 1 }, canCalculate: false });
 

@@ -39,6 +39,13 @@ function SpaceNotice({
           otro espacio.
         </p>
       );
+    case 'ambiguous':
+      return (
+        <p role="alert">
+          No se pudo identificar la facultad: hay más de un espacio publicado con el mismo código.
+          No se cargó ningún mapa.
+        </p>
+      );
     case 'failed':
       return (
         <div className="route-page__notice">
@@ -146,7 +153,7 @@ export function RoutePageView({
       <div className="route-page__layout">
         <div className="route-page__controls">
           <SpaceNotice space={space} onRetry={onRetrySpace} />
-          {selectors}
+          {space.phase === 'ambiguous' ? null : selectors}
 
           <label className="route-page__option">
             <input
@@ -175,7 +182,7 @@ export function RoutePageView({
           <OutcomePanel outcome={outcome} onRetry={onCalculate} headingId={resultHeadingId} />
         </div>
 
-        <div className="route-page__map">{map}</div>
+        {space.phase === 'ambiguous' ? null : <div className="route-page__map">{map}</div>}
       </div>
     </main>
   );
