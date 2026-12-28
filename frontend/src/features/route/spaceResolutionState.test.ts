@@ -23,7 +23,11 @@ describe('spaceResolutionReducer', () => {
   });
 
   it('stores the resolved space', () => {
-    const state = spaceResolutionReducer(started(1), { type: 'resolved', requestId: 1, space });
+    const state = spaceResolutionReducer(started(1), {
+      type: 'resolved',
+      requestId: 1,
+      lookup: { kind: 'found', space },
+    });
 
     expect(state).toEqual({ phase: 'found', requestId: 1, space });
   });
@@ -32,10 +36,32 @@ describe('spaceResolutionReducer', () => {
     const state = spaceResolutionReducer(started(1), {
       type: 'resolved',
       requestId: 1,
-      space: null,
+      lookup: { kind: 'notFound' },
     });
 
     expect(state).toEqual({ phase: 'notFound', requestId: 1 });
+  });
+
+  it('reports ambiguous when several spaces share the code, without choosing one', () => {
+    const state = spaceResolutionReducer(started(1), {
+      type: 'resolved',
+      requestId: 1,
+      lookup: { kind: 'ambiguous' },
+    });
+
+    expect(state).toEqual({ phase: 'ambiguous', requestId: 1 });
+  });
+
+  it('ignores a late ambiguous answer from an older request', () => {
+    const retrying = spaceResolutionReducer(started(1), { type: 'started', requestId: 2 });
+
+    expect(
+      spaceResolutionReducer(retrying, {
+        type: 'resolved',
+        requestId: 1,
+        lookup: { kind: 'ambiguous' },
+      }),
+    ).toBe(retrying);
   });
 
   it('reports a failure so the screen can offer a retry', () => {
@@ -59,9 +85,13 @@ describe('spaceResolutionReducer', () => {
       { type: 'started', requestId: 2 },
     );
 
-    expect(spaceResolutionReducer(retrying, { type: 'resolved', requestId: 1, space })).toBe(
-      retrying,
-    );
+    expect(
+      spaceResolutionReducer(retrying, {
+        type: 'resolved',
+        requestId: 1,
+        lookup: { kind: 'found', space },
+      }),
+    ).toBe(retrying);
     expect(spaceResolutionReducer(retrying, { type: 'failed', requestId: 1 })).toBe(retrying);
   });
 });

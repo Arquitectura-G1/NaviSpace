@@ -1,3 +1,4 @@
+import type { SpaceLookup } from './spaceResolution';
 import type { SpaceSummary } from './spaceTypes';
 
 /** Where the screen stands while it resolves the pilot space. */
@@ -5,11 +6,13 @@ export type SpaceResolutionState =
   | { readonly phase: 'loading'; readonly requestId: number }
   | { readonly phase: 'found'; readonly requestId: number; readonly space: SpaceSummary }
   | { readonly phase: 'notFound'; readonly requestId: number }
+  /** Several public spaces share the code: none is chosen. */
+  | { readonly phase: 'ambiguous'; readonly requestId: number }
   | { readonly phase: 'failed'; readonly requestId: number };
 
 export type SpaceResolutionAction =
   | { readonly type: 'started'; readonly requestId: number }
-  | { readonly type: 'resolved'; readonly requestId: number; readonly space: SpaceSummary | null }
+  | { readonly type: 'resolved'; readonly requestId: number; readonly lookup: SpaceLookup }
   | { readonly type: 'failed'; readonly requestId: number };
 
 export const initialSpaceResolution: SpaceResolutionState = { phase: 'loading', requestId: 0 };
@@ -28,7 +31,12 @@ export function spaceResolutionReducer(
   if (action.type === 'failed') {
     return { phase: 'failed', requestId: action.requestId };
   }
-  return action.space === null
-    ? { phase: 'notFound', requestId: action.requestId }
-    : { phase: 'found', requestId: action.requestId, space: action.space };
+  switch (action.lookup.kind) {
+    case 'found':
+      return { phase: 'found', requestId: action.requestId, space: action.lookup.space };
+    case 'notFound':
+      return { phase: 'notFound', requestId: action.requestId };
+    case 'ambiguous':
+      return { phase: 'ambiguous', requestId: action.requestId };
+  }
 }

@@ -27,9 +27,9 @@ export function useSpaceResolution({ client, code }: UseSpaceResolutionOptions) 
     dispatch({ type: 'started', requestId });
 
     findSpaceByCode({ client: clientRef.current, code, signal: controller.signal }).then(
-      (space) => {
+      (lookup) => {
         if (!controller.signal.aborted) {
-          dispatch({ type: 'resolved', requestId, space });
+          dispatch({ type: 'resolved', requestId, lookup });
         }
       },
       () => {
