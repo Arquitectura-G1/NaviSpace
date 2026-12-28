@@ -14,7 +14,7 @@ import { fetchMap } from './mapClient';
 import { boundsOf, heightText } from './mapData';
 import type { MapFeature, MapFeatureCollection, RouteFeatureCollection, Uuid } from './types';
 
-// MapLibre procesa los edificios en un archivo aparte (worker). Vite necesita que le digamos dónde está
+// MapLibre processes the buildings in a separate file (worker). Vite needs to know where it is
 setWorkerUrl(workerUrl);
 
 const EMPTY: MapFeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -29,7 +29,7 @@ const STYLE: StyleSpecification = {
   layers: [
     { id: 'background', type: 'background', paint: { 'background-color': '#F1F5F9' } },
     {
-      // Altura desconocida: huella plana
+    // Unknown height: flat footprint
       id: 'buildings-flat',
       type: 'fill',
       source: 'campus',
@@ -48,7 +48,7 @@ const STYLE: StyleSpecification = {
       paint: { 'line-color': COLORS.route, 'line-width': 6 },
     },
     {
-      // Puntos de inicio y destino de la ruta
+      // Start and end points of the route
       id: 'route-ends',
       type: 'circle',
       source: 'route',
@@ -61,7 +61,7 @@ const STYLE: StyleSpecification = {
       },
     },
     {
-      // Altura conocida: edificio en 3D
+      // Known height: 3D building
       id: 'buildings-3d',
       type: 'fill-extrusion',
       source: 'campus',
@@ -84,7 +84,7 @@ const STYLE: StyleSpecification = {
 
 export interface CampusMapProps {
   spaceId: Uuid | null;
-  /** Ruta calculada por el backend, o null para borrarla. */
+  /** Route calculated by the backend, or null to clear it. */
   routeGeometry: RouteFeatureCollection | null;
 }
 
@@ -96,7 +96,7 @@ export function CampusMap({ spaceId, routeGeometry }: CampusMapProps) {
   const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState<Uuid | null>(null);
 
-  // 1. Una sola instancia del mapa: se crea al montar y se elimina al desmontar
+  // 1. Single map instance: created on mount and removed on unmount
   useEffect(() => {
     if (!container.current) return;
     const instance = new MapLibreMap({ container: container.current, style: STYLE, pitch: 50, maxPitch: 60 });
@@ -112,7 +112,7 @@ export function CampusMap({ spaceId, routeGeometry }: CampusMapProps) {
     };
   }, []);
 
-  // 2. Al cambiar de espacio se borra todo lo del anterior, incluida la ruta
+  // 2. When the space changes, clear everything from the previous one, including the route
   useEffect(() => {
     if (!map) return;
     setSelectedId(null);
@@ -120,7 +120,7 @@ export function CampusMap({ spaceId, routeGeometry }: CampusMapProps) {
     map.getSource<GeoJSONSource>('route')?.setData(EMPTY);
   }, [map, spaceId]);
 
-  // 3. Pedir los edificios. Si cambia el espacio, se cancela la petición anterior
+  // 3. Request the buildings. If the space changes, the previous request is cancelled
   useEffect(() => {
     if (!map || spaceId === null) return;
     const request = new AbortController();
@@ -137,19 +137,23 @@ export function CampusMap({ spaceId, routeGeometry }: CampusMapProps) {
     return () => request.abort();
   }, [map, spaceId, attempt]);
 
-  // 4. Dibujar los edificios y encuadrarlos
+  // 4. Draw the buildings
   useEffect(() => {
     map?.getSource<GeoJSONSource>('campus')?.setData({ type: 'FeatureCollection', features });
-    const bounds = boundsOf(features);
-    if (bounds) map?.fitBounds(bounds, { padding: 40, duration: 0 });
   }, [map, features]);
 
-  // 5. Dibujar, reemplazar o borrar la ruta en su propia fuente
+  // 5. Draw, replace or clear the route in its own source
   useEffect(() => {
     map?.getSource<GeoJSONSource>('route')?.setData(routeGeometry ?? EMPTY);
   }, [map, routeGeometry]);
 
-  // 6. Resaltar el edificio seleccionado
+  // 6. Fit the view to the buildings and the full route
+  useEffect(() => {
+    const bounds = boundsOf([...features, ...(routeGeometry?.features ?? [])]);
+    if (bounds) map?.fitBounds(bounds, { padding: 40, duration: 0 });
+  }, [map, features, routeGeometry]);
+
+  // 7. Highlight the selected building
   useEffect(() => {
     if (!map || selectedId === null) return;
     const target = { source: 'campus', id: selectedId };

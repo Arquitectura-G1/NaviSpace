@@ -119,6 +119,11 @@ describe('CampusMap', () => {
     expect(FakeMap.all).toHaveLength(1);
   });
 
+  it('encuadra la ruta completa aunque salga de los edificios', async () => {
+    await show('fica', route(-78.502));
+    expect(currentMap().fitBounds).toHaveBeenLastCalledWith([-78.504, -0.199, -78.502, -0.198], expect.anything());
+  });
+
   it('borra la ruta al cambiar de espacio', async () => {
     const oldRoute = route(-78.504);
     await show('fica', oldRoute);
