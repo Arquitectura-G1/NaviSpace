@@ -20,7 +20,8 @@ class ArchitectureTest {
     static final ArchRule packagesFollowLayers = classes()
             .should().resideInAnyPackage("ec.navispace", "ec.navispace.bootstrap..",
                     "ec.navispace.presentation..", "ec.navispace.application..",
-                    "ec.navispace.domain..", "ec.navispace.infrastructure..");
+                    "ec.navispace.domain..", "ec.navispace.infrastructure..",
+                    "ec.navispace.modules..");
 
     @ArchTest
     static final ArchRule presentationUsesApplication = noClasses()
