@@ -127,4 +127,4 @@ Pop-Location
 Remove-Item Env:NAVI_TEST_JDBC_URL, Env:NAVI_TEST_DB_PASSWORD, Env:NAVI_TEST_MIGRATOR_PASSWORD_FILE
 ```
 
-The Docker CI job requires fresh Surefire reports for PostgisTest (1), PublicCatalogPostgisTest (9), RoutingPostgisTest (9) and DiscoveryCatalogPostgisTest (6). Any missing, skipped or unsuccessful case fails validation. The discovery fixture uses a separate transaction per test and always rolls back. Testcontainers remains pending under ADR-024. Integration evidence uses real PostgreSQL/PostGIS via Docker Compose.
+The Docker CI job requires fresh Surefire reports for PostgisTest (1), PublicCatalogPostgisTest (9), RoutingPostgisTest (9), DiscoveryCatalogPostgisTest (6) and SpatialReaderPostgisTest (6). Any missing, skipped or unsuccessful case fails validation. The discovery fixture uses a separate transaction per test and always rolls back. Testcontainers remains pending under ADR-024. Integration evidence uses real PostgreSQL/PostGIS via Docker Compose.
