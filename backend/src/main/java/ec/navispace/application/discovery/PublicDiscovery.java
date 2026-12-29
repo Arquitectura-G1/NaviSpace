@@ -51,6 +51,7 @@ public final class PublicDiscovery {
             Objects.requireNonNull(placeId);
         }
     }
+
     public record PageMeta(BigInteger page, int size, long totalElements, long totalPages) {}
     public record PointPage(List<PointSummary> items, PageMeta page) {}
     // Promotions are intentionally empty in this pilot; no fabricated offers.
