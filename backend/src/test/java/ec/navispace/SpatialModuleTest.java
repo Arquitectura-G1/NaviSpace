@@ -38,6 +38,7 @@ class SpatialModuleTest {
         .that().resideInAPackage("ec.navispace.modules.spatial.api..")
         .should().onlyDependOnClassesThat().resideInAnyPackage("ec.navispace.modules.spatial.api..", "java..");
 
+    /** Scans the source text, so a comment or text block with one of these statements also counts. */
     @Test
     void onlyThisModuleWritesSpatialTables() throws IOException {
         List<String> writers;
