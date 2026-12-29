@@ -318,7 +318,7 @@ jobs:
           docker exec "$db_cid" psql -X -v ON_ERROR_STOP=1 -U navispace_admin -d navispace \
             -c "ALTER DATABASE navispace SET navispace.routing_fixture = 'disposable'"
           reports=backend/target/surefire-reports
-          rm -f -- "$reports"/TEST-ec.navispace.{PostgisTest,PublicCatalogPostgisTest,RoutingPostgisTest,DiscoveryCatalogPostgisTest}.xml
+          rm -f -- "$reports"/TEST-ec.navispace.{PostgisTest,PublicCatalogPostgisTest,RoutingPostgisTest,DiscoveryCatalogPostgisTest,SpatialReaderPostgisTest}.xml
           docker run --rm \
             --network "container:$db_cid" \
             -v "$PWD/backend:/workspace" \
@@ -331,13 +331,13 @@ jobs:
             -e NAVI_TEST_MIGRATOR_PASSWORD_FILE=/run/secrets/db-migrator \
             --entrypoint bash \
             eclipse-temurin:25.0.5.1_2-jdk-noble -ec \
-            'NAVI_TEST_DB_PASSWORD="$(cat /run/secrets/runtime/spring.datasource.password)"; export NAVI_TEST_DB_PASSWORD; ./mvnw --batch-mode --no-transfer-progress -Dtest=PostgisTest,PublicCatalogPostgisTest,RoutingPostgisTest,DiscoveryCatalogPostgisTest test'
+            'NAVI_TEST_DB_PASSWORD="$(cat /run/secrets/runtime/spring.datasource.password)"; export NAVI_TEST_DB_PASSWORD; ./mvnw --batch-mode --no-transfer-progress -Dtest=PostgisTest,PublicCatalogPostgisTest,RoutingPostgisTest,DiscoveryCatalogPostgisTest,SpatialReaderPostgisTest test'
           python3 - "$reports" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
           from pathlib import Path
 
-          for test, total in {"PostgisTest": 1, "PublicCatalogPostgisTest": 9, "RoutingPostgisTest": 9, "DiscoveryCatalogPostgisTest": 6}.items():
+          for test, total in {"PostgisTest": 1, "PublicCatalogPostgisTest": 9, "RoutingPostgisTest": 9, "DiscoveryCatalogPostgisTest": 6, "SpatialReaderPostgisTest": 6}.items():
               name = f"ec.navispace.{test}"
               expected = {"tests": total, "failures": 0, "errors": 0, "skipped": 0}
               suite = ET.parse(Path(sys.argv[1]) / f"TEST-{name}.xml").getroot()

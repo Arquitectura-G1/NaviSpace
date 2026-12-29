@@ -1,4 +1,4 @@
-package ec.navispace.application.catalog;
+package ec.navispace.modules.spatial.application;
 
 import ec.navispace.domain.catalog.PageRequest;
 import java.math.BigDecimal;

@@ -1,10 +1,10 @@
-package ec.navispace.presentation.catalog;
+package ec.navispace.modules.spatial.presentation;
 
 import com.fasterxml.jackson.annotation.JsonRawValue;
-import ec.navispace.application.catalog.PublicCatalog;
-import ec.navispace.application.catalog.PublicCatalog.FeatureProperties;
-import ec.navispace.application.catalog.PublicCatalog.MapFeature;
-import ec.navispace.application.catalog.PublicCatalog.SpacePage;
+import ec.navispace.modules.spatial.application.PublicCatalog;
+import ec.navispace.modules.spatial.application.PublicCatalog.FeatureProperties;
+import ec.navispace.modules.spatial.application.PublicCatalog.MapFeature;
+import ec.navispace.modules.spatial.application.PublicCatalog.SpacePage;
 import java.math.BigInteger;
 import java.net.URI;
 import java.util.List;

@@ -3,12 +3,12 @@ package ec.navispace;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import ec.navispace.application.catalog.PilotImport;
-import ec.navispace.application.catalog.PilotImport.Dataset;
-import ec.navispace.application.catalog.PilotImport.Feature;
-import ec.navispace.application.catalog.PilotImport.Segment;
-import ec.navispace.infrastructure.catalog.PilotGeoJson;
-import ec.navispace.infrastructure.catalog.PostgisPilotWriter;
+import ec.navispace.modules.spatial.application.PilotImport;
+import ec.navispace.modules.spatial.application.PilotImport.Dataset;
+import ec.navispace.modules.spatial.application.PilotImport.Feature;
+import ec.navispace.modules.spatial.application.PilotImport.Segment;
+import ec.navispace.modules.spatial.infrastructure.PilotGeoJson;
+import ec.navispace.modules.spatial.infrastructure.PostgisPilotWriter;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.net.URI;

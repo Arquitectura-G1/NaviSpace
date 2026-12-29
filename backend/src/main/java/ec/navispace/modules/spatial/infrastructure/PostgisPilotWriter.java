@@ -1,10 +1,10 @@
-package ec.navispace.infrastructure.catalog;
+package ec.navispace.modules.spatial.infrastructure;
 
-import ec.navispace.application.catalog.PilotImport.Dataset;
-import ec.navispace.application.catalog.PilotImport.Feature;
-import ec.navispace.application.catalog.PilotImport.NavigationPoint;
-import ec.navispace.application.catalog.PilotImport.Segment;
-import ec.navispace.application.catalog.PilotImport.Writer;
+import ec.navispace.modules.spatial.application.PilotImport.Dataset;
+import ec.navispace.modules.spatial.application.PilotImport.Feature;
+import ec.navispace.modules.spatial.application.PilotImport.NavigationPoint;
+import ec.navispace.modules.spatial.application.PilotImport.Segment;
+import ec.navispace.modules.spatial.application.PilotImport.Writer;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;

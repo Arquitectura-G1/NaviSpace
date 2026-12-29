@@ -1,7 +1,7 @@
 package ec.navispace.bootstrap;
 
-import ec.navispace.application.catalog.PublicCatalog;
-import ec.navispace.infrastructure.catalog.PostgisPublicCatalog;
+import ec.navispace.modules.spatial.application.PublicCatalog;
+import ec.navispace.modules.spatial.infrastructure.PostgisPublicCatalog;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;

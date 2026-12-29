@@ -20,41 +20,46 @@ class ArchitectureTest {
     static final ArchRule packagesFollowLayers = classes()
             .should().resideInAnyPackage("ec.navispace", "ec.navispace.bootstrap..",
                     "ec.navispace.presentation..", "ec.navispace.application..",
-                    "ec.navispace.domain..", "ec.navispace.infrastructure..");
+                    "ec.navispace.domain..", "ec.navispace.infrastructure..",
+                    "ec.navispace.modules..");
 
     @ArchTest
     static final ArchRule presentationUsesApplication = noClasses()
-            .that().resideInAPackage("ec.navispace.presentation..")
+            .that().resideInAnyPackage("ec.navispace.presentation..", "ec.navispace.modules.*.presentation..")
             .should().dependOnClassesThat().resideInAnyPackage(
                     "ec.navispace", "ec.navispace.domain..", "ec.navispace.infrastructure..",
-                    "ec.navispace.bootstrap..")
+                    "ec.navispace.bootstrap..",
+                    "ec.navispace.modules.*.domain..", "ec.navispace.modules.*.infrastructure..")
             .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule applicationUsesDomain = noClasses()
-            .that().resideInAPackage("ec.navispace.application..")
+            .that().resideInAnyPackage("ec.navispace.application..", "ec.navispace.modules.*.application..")
             .should().dependOnClassesThat().resideInAnyPackage(
                     "ec.navispace", "ec.navispace.presentation..", "ec.navispace.infrastructure..",
-                    "ec.navispace.bootstrap..")
+                    "ec.navispace.bootstrap..",
+                    "ec.navispace.modules.*.presentation..", "ec.navispace.modules.*.infrastructure..")
             .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule domainUsesOnlyJavaAndDomain = classes()
-            .that().resideInAPackage("ec.navispace.domain..")
-            .should().onlyDependOnClassesThat().resideInAnyPackage("java..", "ec.navispace.domain..")
+            .that().resideInAnyPackage("ec.navispace.domain..", "ec.navispace.modules.*.domain..")
+            .should().onlyDependOnClassesThat().resideInAnyPackage(
+                    "java..", "ec.navispace.domain..", "ec.navispace.modules.*.domain..")
             .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule domainHasNoHttpOrSqlDependencies = noClasses()
-            .that().resideInAPackage("ec.navispace.domain..")
+            .that().resideInAnyPackage("ec.navispace.domain..", "ec.navispace.modules.*.domain..")
             .should().dependOnClassesThat().resideInAnyPackage("java.net.http..", "java.sql..")
             .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule infrastructureImplementsInnerContracts = noClasses()
-            .that().resideInAPackage("ec.navispace.infrastructure..")
+            .that().resideInAnyPackage("ec.navispace.infrastructure..", "ec.navispace.modules.*.infrastructure..")
             .should().dependOnClassesThat().resideInAnyPackage(
-                    "ec.navispace", "ec.navispace.presentation..", "ec.navispace.bootstrap..")
+                    "ec.navispace", "ec.navispace.presentation..", "ec.navispace.bootstrap..",
+                    "ec.navispace.modules.*.presentation..")
             .allowEmptyShould(true);
 
     @ArchTest
