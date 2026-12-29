@@ -1,0 +1,35 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"key": "tramo-1", "fromKey": "entrada-facultad", "toKey": "cruce-1", "osmId": "way/31960736", "bidirectional": true, "verified": false, "stepFree": null},
+      "geometry": { "type": "LineString", "coordinates": [[-78.5022209, -0.1977218], [-78.5022888, -0.1978472], [-78.5023345, -0.1979239]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "tramo-2", "fromKey": "cruce-1", "toKey": "cruce-2", "osmId": "way/24360072", "bidirectional": true, "verified": false, "stepFree": null},
+      "geometry": { "type": "LineString", "coordinates": [[-78.5023345, -0.1979239], [-78.50238, -0.1978884], [-78.5025414, -0.1977991], [-78.5025985, -0.1977679], [-78.5026255, -0.1977557], [-78.5026822, -0.1977302], [-78.5027707, -0.1977041], [-78.5028342, -0.1976882], [-78.5029049, -0.1976705], [-78.5033757, -0.1975629]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "tramo-3", "fromKey": "cruce-2", "toKey": "cruce-3", "osmId": "way/1203836767", "bidirectional": true, "verified": false, "stepFree": null},
+      "geometry": { "type": "LineString", "coordinates": [[-78.5033757, -0.1975629], [-78.5034051, -0.1976965], [-78.5033984, -0.1977093]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "tramo-4", "fromKey": "cruce-3", "toKey": "cruce-4", "osmId": "way/1411047741", "bidirectional": true, "verified": false, "stepFree": null},
+      "geometry": { "type": "LineString", "coordinates": [[-78.5033984, -0.1977093], [-78.5034735, -0.197846], [-78.5034978, -0.1978609]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "tramo-5", "fromKey": "cruce-4", "toKey": "cruce-5", "osmId": "way/1411047741", "bidirectional": true, "verified": false, "stepFree": false},
+      "geometry": { "type": "LineString", "coordinates": [[-78.5034978, -0.1978609], [-78.5036024, -0.1978161], [-78.503707, -0.1977488], [-78.5037667, -0.1977694], [-78.5037481, -0.1978179], [-78.5037611, -0.1979076], [-78.5038153, -0.1981411]] }
+    },
+    {
+      "type": "Feature",
+      "properties": {"key": "tramo-6", "fromKey": "cruce-5", "toKey": "acceso-hidraulica", "osmId": null, "bidirectional": true, "verified": false, "stepFree": null},
+      "geometry": { "type": "LineString", "coordinates": [[-78.5038153, -0.1981411], [-78.5038889, -0.1981313], [-78.5039425, -0.1981208], [-78.5039379, -0.1980971]] }
+    }
+  ]
+}

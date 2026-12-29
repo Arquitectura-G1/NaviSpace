@@ -1,0 +1,78 @@
+name: Branch Policy
+
+on:
+  pull_request:
+    branches:
+      - main
+      - qa
+      - develop
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+      - ready_for_review
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  branch-policy:
+    name: Branch Policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Validar origen y destino del Pull Request
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          THIS_REPO: ${{ github.repository }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
+        run: |
+          set -euo pipefail
+
+          fail() {
+            echo "::error title=Branch Policy::$1"
+            exit 1
+          }
+
+          if [ "$BASE_REF" != "develop" ] && [ "$BASE_REF" != "qa" ] && [ "$BASE_REF" != "main" ]; then
+            fail "Destino no permitido: '$BASE_REF'. Solo se admiten pull requests hacia develop, qa o main."
+          fi
+
+          if [ "$BASE_REF" = "develop" ]; then
+            case "$HEAD_REF" in
+              feature/NAVI-*|fix/NAVI-*|refactor/NAVI-*|docs/NAVI-*|test/NAVI-*|chore/NAVI-*)
+                if [[ ! "$HEAD_REF" =~ ^(feature|fix|refactor|docs|test|chore)/NAVI-[0-9]+$ ]]; then
+                  fail "Rama de origen inválida: '$HEAD_REF'. Hacia develop solo se permite <tipo>/NAVI-<numero>, donde <tipo> es feature, fix, refactor, docs, test o chore y <numero> contiene solo dígitos."
+                fi
+                ;;
+              chore/repository-governance)
+                echo "Rama temporal de gobernanza permitida: chore/repository-governance -> develop."
+                ;;
+              *)
+                fail "Combinación no permitida: '$HEAD_REF' -> develop. Use feature/NAVI-<numero>, fix/NAVI-<numero>, refactor/NAVI-<numero>, docs/NAVI-<numero>, test/NAVI-<numero> o chore/NAVI-<numero>."
+                ;;
+            esac
+          elif [ "$BASE_REF" = "qa" ]; then
+            if [ "$HEAD_REF" != "develop" ]; then
+              fail "Combinación no permitida: '$HEAD_REF' -> qa. Solo se permite develop -> qa."
+            fi
+          elif [ "$BASE_REF" = "main" ]; then
+            if [ "$HEAD_REF" != "qa" ]; then
+              fail "Combinación no permitida: '$HEAD_REF' -> main. Solo se permite qa -> main."
+            fi
+          fi
+
+          if [ "$BASE_REF" = "qa" ] || [ "$BASE_REF" = "main" ]; then
+            if [ "$IS_FORK" = "true" ] || [ "$HEAD_REPO" != "$THIS_REPO" ]; then
+              fail "Promoción rechazada: la rama de origen '$HEAD_REF' debe pertenecer al mismo repositorio ($THIS_REPO) y no a un fork."
+            fi
+          fi
+
+          echo "Branch Policy OK: $HEAD_REF -> $BASE_REF"

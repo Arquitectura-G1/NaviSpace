@@ -8,3 +8,20 @@
 - Fija las dependencias directas y respeta el BOM de Spring Boot. Documenta disponibilidad, compatibilidad y aprobación antes de sustituir versiones. Usa `JdbcClient` para el acceso a datos.
 - Guarda los secretos fuera de Git y limita el acceso a informes, archivos cartográficos y datos según procedencia y licencia. Usa exclusivamente fuentes aprobadas para planos y datos institucionales.
 - Ejecuta las pruebas pertinentes y reporta comandos, resultados, fallos, omisiones y bloqueos. Comprueba el diff y la ausencia de secretos antes de cada commit.
+
+## Gobernanza de ramas y colaboración
+
+- Lee `CONTRIBUTING.md` y `docs/development/git-workflow.md` antes de crear ramas, commits o Pull Requests.
+- Trabaja siempre en una rama temporal permitida creada desde `develop`: `feature/NAVI-<numero>`, `fix/NAVI-<numero>`, `refactor/NAVI-<numero>`, `docs/NAVI-<numero>`, `test/NAVI-<numero>` o `chore/NAVI-<numero>`. No hagas commits directos a `main`, `qa` ni `develop`.
+- Usa Conventional Commits con identificador Jira: `<tipo>(NAVI-<numero>): <resumen>`. No omitas la clave Jira ni el ticket asociado.
+- Respeta las combinaciones de ramas permitidas: ramas temporales → `develop`, `develop` → `qa` y `qa` → `main`. El check `Branch Policy` rechaza cualquier otra combinación y exige que las promociones provengan del mismo repositorio.
+- Completa `.github/pull_request_template.md` en cada PR, incluyendo pruebas, evidencias, impactos y riesgos reales.
+- Ejecuta las pruebas obligatorias (backend con `./mvnw verify`, frontend con `npm run typecheck`, `npm test` y `npm run build`, y las validaciones de persistencia/despliegue cuando apliquen) y no deshabilites ni reduzcas pruebas para obtener verde.
+- Respeta el OpenAPI normativo en `docs/api/openapi.yaml`: cualquier cambio requiere acuerdo formal del equipo y trazabilidad. No lo modifiques por iniciativa propia.
+- Respeta la arquitectura V1 y sus capas (`presentation`, `application`, `domain`, `infrastructure`, `bootstrap`), así como ADR-001 y ADR-002. No introduzcas dependencias prohibidas entre capas.
+- Nunca subas secretos, credenciales, tokens, claves privadas ni archivos `.env`/`.secrets` reales. Revisa `git diff` y `git diff --cached` antes de cada commit.
+- **Prohibido aprobar el propio trabajo.** Un agente de IA no puede emitir aprobaciones, marcar revisiones como aprobadas ni sugerir que se apruebe un PR propio.
+- **Prohibido efectuar merges autónomos mediante IA.** Los agentes no pueden fusionar Pull Requests, habilitar auto-merge, saltar checks, modificar rulesets ni hacer force push. El merge y la aprobación son responsabilidad exclusiva de una persona revisora autorizada.
+- Ante conflictos, resuelve en la rama temporal con merge desde `origin/develop`, vuelve a ejecutar las pruebas y solicita nueva revisión; nunca reescribas `main`, `qa` o `develop`.
+- No modifiques Jira ni Confluence como parte de la ejecución de tareas de código sin autorización expresa.
+
