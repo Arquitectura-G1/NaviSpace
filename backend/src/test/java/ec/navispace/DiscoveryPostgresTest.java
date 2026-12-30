@@ -1,7 +1,8 @@
 package ec.navispace;
 
 import ec.navispace.application.discovery.PublicDiscovery;
-import ec.navispace.infrastructure.discovery.JdbcDiscoveryReader;
+import ec.navispace.infrastructure.discovery.SpatialDiscoveryReader;
+import ec.navispace.modules.spatial.infrastructure.PostgisSpatialReader;
 import java.math.BigInteger;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ class DiscoveryPostgresTest {
         var jdbc = JdbcClient.create(source);
         assertThat(jdbc.sql("SELECT current_database()").query(String.class).single())
                 .isEqualTo("navispace_discovery_test");
-        var discovery = new PublicDiscovery(new JdbcDiscoveryReader(jdbc));
+        var discovery = new PublicDiscovery(new SpatialDiscoveryReader(new PostgisSpatialReader(jdbc)));
         var first = new UUID(0, 1);
         var other = new UUID(0, 2);
         var entry = discovery.points(first, null, BigInteger.ZERO, 20).orElseThrow();
