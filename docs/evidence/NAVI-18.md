@@ -35,7 +35,24 @@ En una base de prueba independiente se cargaron [NAVI-13](../../backend/src/test
 | 38 → 21, 36 → 21 y 31 → 25 | 422 · `INVALID_ROUTE_SELECTION` |
 | 31 → 21 con `OTHER` | 422 · `UNSUPPORTED_MOBILITY_CRITERIA` |
 
-Las 14 comparaciones coincidieron. Como control adicional, las pruebas de integración `PublicCatalogPostgisTest` y `RoutingPostgisTest.pilotRemainsProvisional` cargaron el piloto UCE-FICA en PostGIS. El mapa muestra las huellas disponibles. La selección Entrada → Hidráulica devuelve 422 porque el piloto sigue pendiente de validación. La comprobación de conectividad local no acredita un recorrido real. [NAVI-27](https://navispace-atlassian-net.atlassian.net/browse/NAVI-27) sigue pendiente de verificación en campo.
+Las 14 comparaciones con datos sintéticos coincidieron.
+
+### Piloto UCE-FICA en Docker
+
+Se repitió la verificación en PostgreSQL 18.7 y PostGIS 3.7.0 con Flyway V1–V4. Para reproducirla, importar una sola vez el [piloto de desarrollo](../../backend/README.md) con `LoadPilotCartography --development data/pilot/uce-fica` en otra base local desechable llamada `navispace`. Ejecutar ambos JAR por separado contra esa misma carga para comparar los mismos UUID. La importación registró 11 edificios, 7 puntos y 6 tramos provisionales.
+
+| Operación bajo `/api/v1/public` | Resultado en V1 y V2 |
+| --- | --- |
+| `GET /spaces` | 200 · El catálogo incluye UCE-FICA |
+| `GET /spaces/{spaceId}/map` | 200 · Coinciden las 11 huellas de edificios con sus geometrías y propiedades |
+| `GET /spaces/{spaceId}/navigation-points` | 200 · 0 puntos seleccionables |
+| `POST /spaces/{spaceId}/routes/calculate` | 422 · `INVALID_ROUTE_SELECTION` para el punto `entrada-facultad` y el lugar `lab-hidraulica` con `mobilityCodes` vacío |
+
+Coincidieron los 18 casos HTTP, incluidos estos cuatro del piloto. El 422 es el resultado esperado de `RoutingPostgisTest.pilotRemainsProvisional`. La conectividad del archivo no acredita un recorrido real. [NAVI-27](https://navispace-atlassian-net.atlassian.net/browse/NAVI-27) sigue pendiente de verificación en campo.
+
+### Integración remota
+
+La [ejecución de Docker del commit de implementación 6d28b09](https://github.com/Arquitectura-G1/NaviSpace/actions/runs/52657752173/job/162958228678) aplicó las cuatro migraciones y verificó cinco informes de Surefire con 31 pruebas de integración. Pasaron 1 de PostgisTest, 9 de PublicCatalogPostgisTest, 9 de RoutingPostgisTest, 6 de DiscoveryCatalogPostgisTest y 6 de SpatialReaderPostgisTest, sin fallos, errores ni omisiones en ese paso. La ejecución local con las tres bases habilitadas cubrió las 97 pruebas de la suite completa.
 
 ## Verificación junto con NAVI-25
 
