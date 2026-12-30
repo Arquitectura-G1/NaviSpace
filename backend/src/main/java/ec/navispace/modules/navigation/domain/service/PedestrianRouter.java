@@ -1,11 +1,11 @@
-package ec.navispace.domain.navigation.service;
+package ec.navispace.modules.navigation.domain.service;
 
-import ec.navispace.domain.navigation.model.NavigationGraph;
-import ec.navispace.domain.navigation.model.NavigationGraph.Direction;
-import ec.navispace.domain.navigation.model.NavigationGraph.Place;
-import ec.navispace.domain.navigation.model.NavigationGraph.Point;
-import ec.navispace.domain.navigation.model.NavigationGraph.Position;
-import ec.navispace.domain.navigation.model.NavigationGraph.Segment;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Direction;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Place;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Point;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Position;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Segment;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;

@@ -1,7 +1,7 @@
-package ec.navispace.presentation.navigation;
+package ec.navispace.modules.navigation.presentation;
 
-import ec.navispace.application.navigation.RouteCalculation;
-import ec.navispace.application.navigation.RouteResult;
+import ec.navispace.modules.navigation.api.NavigationQueries;
+import ec.navispace.modules.navigation.api.RouteResult;
 import java.net.URI;
 import java.util.Locale;
 import java.util.Set;
@@ -35,9 +35,9 @@ public class RouteController {
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
             .build();
 
-    private final RouteCalculation calculation;
+    private final NavigationQueries calculation;
 
-    public RouteController(RouteCalculation calculation) {
+    public RouteController(NavigationQueries calculation) {
         this.calculation = calculation;
     }
 
@@ -125,8 +125,8 @@ public class RouteController {
                 "Criterios de movilidad no admitidos", "Los criterios de movilidad seleccionados no están disponibles.");
     }
 
-    @ExceptionHandler(RouteCalculation.Failure.class)
-    ResponseEntity<ProblemDetail> calculationFailed(RouteCalculation.Failure failure) {
+    @ExceptionHandler(NavigationQueries.Failure.class)
+    ResponseEntity<ProblemDetail> calculationFailed(NavigationQueries.Failure failure) {
         return switch (failure.kind()) {
             case SPACE_NOT_FOUND -> problem(HttpStatus.NOT_FOUND, "SPACE_NOT_FOUND",
                     "Espacio no encontrado", "No se encontró el espacio solicitado.");

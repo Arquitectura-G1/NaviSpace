@@ -1,6 +1,6 @@
-package ec.navispace.application.navigation;
+package ec.navispace.modules.navigation.application;
 
-import ec.navispace.domain.navigation.model.NavigationGraph;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph;
 import java.util.Optional;
 import java.util.UUID;
 
