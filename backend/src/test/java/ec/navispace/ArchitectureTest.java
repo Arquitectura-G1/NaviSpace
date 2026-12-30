@@ -4,6 +4,8 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.tngtech.archunit.core.domain.JavaClasses;
+import ec.navispace.comparison.ModuleBoundaryTest;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -61,6 +63,11 @@ class ArchitectureTest {
                     "ec.navispace", "ec.navispace.presentation..", "ec.navispace.bootstrap..",
                     "ec.navispace.modules.*.presentation..")
             .allowEmptyShould(true);
+
+    @ArchTest
+    static void productionModuleBoundaries(JavaClasses classes) {
+        ModuleBoundaryTest.checkProduction(classes);
+    }
 
     @ArchTest
     static final ArchRule packagesAreAcyclic = slices()
