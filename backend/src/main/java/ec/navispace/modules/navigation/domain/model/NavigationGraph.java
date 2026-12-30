@@ -1,4 +1,4 @@
-package ec.navispace.domain.navigation.model;
+package ec.navispace.modules.navigation.domain.model;
 
 import java.time.LocalDate;
 import java.util.List;

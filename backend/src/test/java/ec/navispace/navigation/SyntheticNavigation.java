@@ -1,16 +1,16 @@
 package ec.navispace.navigation;
 
-import ec.navispace.domain.navigation.model.NavigationGraph;
-import ec.navispace.domain.navigation.model.NavigationGraph.Compatibility;
-import ec.navispace.domain.navigation.model.NavigationGraph.ConnectionType;
-import ec.navispace.domain.navigation.model.NavigationGraph.Direction;
-import ec.navispace.domain.navigation.model.NavigationGraph.MobilityCondition;
-import ec.navispace.domain.navigation.model.NavigationGraph.Place;
-import ec.navispace.domain.navigation.model.NavigationGraph.Point;
-import ec.navispace.domain.navigation.model.NavigationGraph.Position;
-import ec.navispace.domain.navigation.model.NavigationGraph.Scope;
-import ec.navispace.domain.navigation.model.NavigationGraph.Segment;
-import ec.navispace.domain.navigation.model.NavigationGraph.Visibility;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Compatibility;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.ConnectionType;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Direction;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.MobilityCondition;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Place;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Point;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Position;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Scope;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Segment;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Visibility;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;

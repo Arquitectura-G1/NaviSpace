@@ -1,4 +1,4 @@
-package ec.navispace.application.navigation;
+package ec.navispace.modules.navigation.api;
 
 import java.math.BigDecimal;
 import java.time.Instant;

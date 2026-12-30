@@ -1,18 +1,20 @@
-package ec.navispace.application.navigation;
+package ec.navispace.modules.navigation.application;
 
-import ec.navispace.application.navigation.RouteResult.Feature;
-import ec.navispace.application.navigation.RouteResult.FeatureCollection;
-import ec.navispace.application.navigation.RouteResult.FeatureProperties;
-import ec.navispace.application.navigation.RouteResult.Instruction;
-import ec.navispace.application.navigation.RouteResult.LineGeometry;
-import ec.navispace.application.navigation.RouteResult.PointGeometry;
-import ec.navispace.application.navigation.RouteResult.Segment;
-import ec.navispace.domain.navigation.model.NavigationGraph;
-import ec.navispace.domain.navigation.model.NavigationGraph.Point;
-import ec.navispace.domain.navigation.model.NavigationGraph.Position;
-import ec.navispace.domain.navigation.service.PedestrianRouter;
-import ec.navispace.domain.navigation.service.PedestrianRouter.Journey;
-import ec.navispace.domain.navigation.service.PedestrianRouter.Traversal;
+import ec.navispace.modules.navigation.api.NavigationQueries;
+import ec.navispace.modules.navigation.api.RouteResult;
+import ec.navispace.modules.navigation.api.RouteResult.Feature;
+import ec.navispace.modules.navigation.api.RouteResult.FeatureCollection;
+import ec.navispace.modules.navigation.api.RouteResult.FeatureProperties;
+import ec.navispace.modules.navigation.api.RouteResult.Instruction;
+import ec.navispace.modules.navigation.api.RouteResult.LineGeometry;
+import ec.navispace.modules.navigation.api.RouteResult.PointGeometry;
+import ec.navispace.modules.navigation.api.RouteResult.Segment;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Point;
+import ec.navispace.modules.navigation.domain.model.NavigationGraph.Position;
+import ec.navispace.modules.navigation.domain.service.PedestrianRouter;
+import ec.navispace.modules.navigation.domain.service.PedestrianRouter.Journey;
+import ec.navispace.modules.navigation.domain.service.PedestrianRouter.Traversal;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -20,7 +22,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-public final class RouteCalculation {
+public final class RouteCalculation implements NavigationQueries {
     private final NavigationGraphRepository repository;
     private final PedestrianRouter router;
     private final Clock clock;
@@ -31,6 +33,7 @@ public final class RouteCalculation {
         this.clock = clock;
     }
 
+    @Override
     public RouteResult calculate(UUID spaceId, UUID originPointId, UUID destinationPlaceId, boolean stepFree) {
         NavigationGraph graph;
         try {
@@ -130,19 +133,5 @@ public final class RouteCalculation {
 
     private static BigDecimal meters(long millimeters) {
         return BigDecimal.valueOf(millimeters, 3);
-    }
-
-    public enum FailureKind { SPACE_NOT_FOUND, INVALID_SELECTION, UNAVAILABLE }
-
-    public static final class Failure extends RuntimeException {
-        private final FailureKind kind;
-
-        private Failure(FailureKind kind) {
-            this.kind = kind;
-        }
-
-        public FailureKind kind() {
-            return kind;
-        }
     }
 }
