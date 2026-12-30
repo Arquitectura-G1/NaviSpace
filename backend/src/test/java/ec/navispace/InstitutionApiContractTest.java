@@ -50,11 +50,35 @@ class InstitutionApiContractTest {
     @Test
     void scopeCopiesItsOperationsAndAllowsOnlyListedCodes() {
         Set<String> operations = new HashSet<>(Set.of("EDIT_SERVICES"));
-        var scope = new AuthorizationScope(UUID.randomUUID(), operations);
+        var organization = UUID.randomUUID();
+        var scope = new AuthorizationScope(organization, operations);
         operations.add("DELETE_SPACES");
         assertThat(scope.allowedOperations()).containsExactly("EDIT_SERVICES");
-        assertThat(scope.allows("EDIT_SERVICES")).isTrue();
-        assertThat(scope.allows("DELETE_SPACES")).isFalse();
+        assertThat(scope.allows(organization, "EDIT_SERVICES")).isTrue();
+        assertThat(scope.allows(organization, "DELETE_SPACES")).isFalse();
+    }
+
+    /** RN-F04-01: an administrator can only modify the organization they are authorized for. */
+    @Test
+    void administratorOfOneOrganizationCannotModifyAnother() {
+        var own = UUID.randomUUID();
+        var other = UUID.randomUUID();
+        var scope = new AuthorizationScope(own, Set.of("EDIT_SERVICES", "EDIT_PROMOTIONS"));
+        assertThat(scope.allows(own, "EDIT_SERVICES")).isTrue();
+        assertThat(scope.allows(other, "EDIT_SERVICES")).isFalse();
+        assertThat(scope.allows(other, "EDIT_PROMOTIONS")).isFalse();
+    }
+
+    @Test
+    void unknownTargetOrganizationIsDenied() {
+        var scope = new AuthorizationScope(UUID.randomUUID(), Set.of("EDIT_SERVICES"));
+        assertThat(scope.allows(null, "EDIT_SERVICES")).isFalse();
+    }
+
+    @Test
+    void emptyOperationsDenyEvenTheOwnOrganization() {
+        var own = UUID.randomUUID();
+        assertThat(new AuthorizationScope(own, Set.of()).allows(own, "EDIT_SERVICES")).isFalse();
     }
 
     @Test
