@@ -1,56 +1,55 @@
 # NAVI-25 · Comparación del monolito por capas y el monolito modular
 
-## Línea base
+## Alcance de la prueba del 29 de diciembre de 2026
 
-En develop 7d0be5b el bytecode de producción contiene el arranque y el migrador. ArchitectureTest comprueba ocho reglas en V1, entre ellas paquetes, independencia del dominio y ciclos. Las capas de negocio ausentes no aportan evidencia de comportamiento. ADR-001 y ADR-002 de la exportación 1.13 mantienen el proyecto Maven único y evitan colaboraciones recíprocas.
+La [HU-V2-04](https://navispace-atlassian-net.atlassian.net/wiki/spaces/NAVI/pages/6881285) conserva el contrato de V1 y añade límites por contexto. Se compararon dos JAR ejecutables, uno por versión y de forma consecutiva, sobre la misma base aislada de PostgreSQL/PostGIS con Flyway V4.
 
-```mermaid
-flowchart LR
-  P[Presentación] --> A[Aplicación]
-  A --> D[Dominio]
-  I[Infraestructura] --> A
-  I --> D
-  B[Bootstrap] --> I
-  B --> A
-```
+- V1 corresponde al tag `v1-monolito-capas` en `b1539ccc704bd9185ecd78d32710c0dbeb250fa0`. Su árbol coincide con QA en `7e60993`.
+- La rama de pruebas parte de `develop` en `c870efb9187055eb25be36a5319905694c431e7c`, con BC02 integrado.
+- La candidata V2 es un árbol local de prueba generado con `git merge-tree --write-tree c7956c882b2d0c7cc3582928d304e3e7ffb3eae6 190ba949fe50e54438c89b37906bf1105b0823d2` (PR #17 y #18). Se exportó con `git archive`, sin actualizar las ramas de los autores. Se añadieron únicamente las pruebas de NAVI-25 a esa copia para ejecutar Maven. Queda repetir la comparación con el SHA integrado de V2.
 
-La [propuesta V2 de Confluence](https://navispace-atlassian-net.atlassian.net/wiki/spaces/NAVI/pages/6881285) v3 identifica cuatro límites. El diagrama muestra la dependencia explícita de CU02. NAVI-18, NAVI-20 y NAVI-23 aún deben concretar los paquetes públicos.
+## Dependencias observadas
 
 ```mermaid
 flowchart LR
-  N[Navegación] -->|lectura de red| API
-  subgraph G[Gestión espacial]
-    API[Contrato público]
-    I[Repositorios internos] --> API
+  subgraph V1
+    P[Presentación] --> A[Aplicación]
+    A --> D[Dominio]
+    I[Infraestructura] --> A
+    I --> D
   end
-  N -. acceso prohibido .-> I
-  D[Descubrimiento]
-  C[Gestión institucional y comercial]
+  subgraph V2
+    N[BC01 Navegación] -->|SpatialReader| S[BC02 Espacios]
+    Q[BC03 Descubrimiento] -->|SpatialReader| S
+    C[BC04 Institución · contratos]
+  end
 ```
 
-## Ejecución
+BC01 lee la red mediante `SpatialNavigationGraphRepository`. BC03 conserva la implementación por capas detrás de `discovery.api` y lee mediante `SpatialDiscoveryReader`. BC04 aporta contratos, sin atribuirle un servicio operativo. La paginación común `domain.catalog.PageRequest` queda fuera del grafo de contextos. Bootstrap ensambla las implementaciones. Cada versión conserva un proyecto Maven y un backend.
 
-La primera ejecución de CI falló en Docker por falta de ../docs/api/openapi.yaml. Compose proporciona docs/api como contexto de compilación adicional. Solo se copia el contrato a la etapa de pruebas, sin incluirlo en la imagen de ejecución. Si se construye el backend directamente desde la raíz usar `docker build --build-context api-contract=docs/api backend`.
+`ArchitectureTest` ejecuta las ocho reglas previas y añade el control de dependencias y ciclos incluso en los paquetes transitorios de descubrimiento y navegación. Solo se permite consumir la API de otro módulo. El control negativo `rejectsCrossModuleInternalAccessAndCyclesIndependently` importa las clases de prueba Left y Right. ArchUnit detecta los dos accesos internos y el ciclo Left → Right → Left. Si desaparece alguna infracción esperada, falla la prueba.
 
-Para HU-V2-04 conserva los GeoJSON realmente usados por cada ejecución bajo NAVI_PARITY_DIR/v1 y NAVI_PARITY_DIR/v2. El comparador verifica SHA-256 de buildings.geojson, points.geojson y edges.geojson frente a 7d0be5b antes de comparar respuestas. Un cambio de muestra exige otra línea base acordada. El control de integridad no acredita autorización de campo.
+### Impacto de una restricción de movilidad
 
-Para medir el coste de incorporar una misma restricción de movilidad, registra los SHA anterior y posterior en cada versión. Ejecuta `git diff --name-only <antes> <después> -- backend/src/main/java/ec/navispace`. En V1 agrupa por capa y responsabilidad de negocio, en V2 por módulo confirmado. Cuenta cada responsabilidad una vez y registra aparte cambios de ensamblaje. Pendiente de medir en las dos implementaciones.
+Como aproximación reproducible a añadir una restricción semejante a STEP_FREE, buscar en los dos árboles con `git grep -l -E 'STEP_FREE|stepFree' -- backend/src/main/java` o la misma expresión sobre los Java exportados. Se cuentan archivos que mencionan la restricción, no líneas modificadas ni tiempo ahorrado.
 
-Desde backend ejecutar `./mvnw verify`. Las clases left y right residen solo en test. Se espera que ArchUnit detecte ambos accesos internos y el ciclo. Un fallo del detector hace fallar la suite. ContractParityTest lee el OpenAPI real y prueba que el comparador detecte cambios de orden, estado y cobertura.
-
-Para comparar una compilación modular externa indicar las tres variables siguientes antes de repetir verify.
-
-- NAVI_V2_CLASSES apunta a clases compiladas de producción, sin tests.
-- NAVI_V2_ROOT indica el paquete padre que contiene exclusivamente los módulos.
-- NAVI_V2_MODULES enumera cada módulo y su paquete expuesto, por ejemplo `left:api,right:api`. Es una configuración de prueba. No establece la estructura de producción. Se rechazan módulos desconocidos, API ausentes y ciclos.
-
-Para habilitar la comparación HTTP usar NAVI_PARITY_DIR con v2-openapi.yaml, v1.json y v2.json. Capturar las dos ejecuciones sobre el mismo conjunto autorizado de datos, UUID y peticiones. Guardar objetos JSON por operationId con campos status (entero HTTP) y body (objeto JSON). Incluir listPublicSpaces, getPublishedMap, listSelectablePoints, resolvePublicPoint, searchPublishedCatalog y calculateRoute. Añadir disconnected, samePoint e invalidSelection para CU02. El comparador conserva el orden de listas y solo excluye calculatedAt después de validar el instante. Usar capturas sin datos restringidos y conservar la evidencia fuera de Git.
-
-| Comprobación | V1 | V2 |
+| Versión | Superficie observada | Interpretación |
 | --- | --- | --- |
-| Dependencias | Reglas existentes sobre la línea base | Requiere bytecode y límites acordados |
-| Acceso interno y ciclos | Detector probado con casos deliberadamente inválidos | Pendiente de compilación |
-| Contrato público | OpenAPI 0.1.1 | Pendiente de contrato y capturas |
-| Comportamiento | Faltan casos integrados en develop | Pendiente de ejecutar los mismos casos |
+| V1 | 7 archivos en 4 capas, entre catálogo y navegación | La recepción, importación, lectura y cálculo se reparten entre las capas. No hay límites formales de módulos. |
+| V2 candidata | 10 archivos en 2 de 4 módulos, 5 de navegación y 5 de espacios | Para una condición que requiere datos nuevos habría que revisar BC02 y BC01. No se observan referencias directas en BC03 o BC04. |
 
-No se ha migrado producción, creado módulos ni establecido equivalencia. La aprobación requiere confirmar la planificación vigente, ejecutar ambas versiones y adjuntar sus resultados con los respectivos SHA.
+La mejora demostrada consiste en detectar automáticamente un cruce indebido. El recuento estático no demuestra una reducción de archivos ni mide el coste de un cambio futuro. Un código público nuevo también exigiría acuerdo formal de OpenAPI.
+
+## Reproducción
+
+1. Compilar por separado cada revisión con Java 25 y `./mvnw package` en su backend. Preparar una única [base sintética TEST-17](../../scripts/README.md) vacía, migrada a V4 y con `scripts/fixtures/route-test.sql` aplicado una vez. Configurar las credenciales de ejecución fuera de Git. Usar la URL JDBC de bucle local de `navispace_route_test` en `NAVI_DB_JDBC_URL`.
+2. Desde la raíz de NAVI-25 ejecutar `node scripts/capture-contracts.mjs <raíz-V1> <raíz-V2> <directorio-nuevo>`. El script arranca cada JAR en un puerto local asignado por el sistema, resuelve los identificadores y conserva las respuestas y los archivos de entrada fuera de Git.
+3. Definir `NAVI_PARITY_DIR` con la ruta absoluta del directorio nuevo y `NAVI_V2_CLASSES` con la de `backend/target/classes` de V2. Usar `NAVI_V2_ROOT=ec.navispace.modules` y `NAVI_V2_MODULES=navigation:api,spatial:api,discovery:api,institution:api`. Con las bases de integración aisladas del backend configuradas por separado, ejecutar `./mvnw verify dependency:tree` en el backend de NAVI-25. Sin esas variables, la comparación externa es condicional y el control del bytecode local sigue activo.
+4. Comprobar que las dos pruebas de ModuleBoundaryTest y las tres de ContractParityTest se ejecutaron sin omisiones. Conservar los informes de Surefire. Repetir con la V2 integrada antes de cerrar el ticket.
+
+## Resultados locales
+
+- 92 pruebas del backend de NAVI-25 y 131 en la candidata con la suite añadida. Cero fallos, errores u omisiones. En frontend pasaron 187 pruebas, typecheck y build.
+- Coincidieron los 11 pares de estado HTTP y cuerpo. Se conservaron identificadores, geometría, listas ordenadas y motivos. Solo se excluyeron el instante calculado y el identificador de la incidencia 422 después de validar sus formatos.
+- Espacios, mapa, puntos, resolución del origen, búsqueda del laboratorio y del destino aislado dieron 200. La ruta sintética dio ROUTE_FOUND con 222,639 m y dos segmentos. El mismo acceso dio ALREADY_AT_DESTINATION. El destino aislado y STEP_FREE sin evidencia dieron NO_ROUTE. Un punto usado como lugar dio 422 con INVALID_ROUTE_SELECTION.
+- Los SHA-256 del OpenAPI y de los tres GeoJSON del piloto coincidieron con V1. La comparación de archivos es independiente del ejercicio HTTP sintético. La verificación física de UCE-FICA corresponde a NAVI-27.

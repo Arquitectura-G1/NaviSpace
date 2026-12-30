@@ -1,0 +1,160 @@
+/* Mobile-first. Overrides the narrow base `main` so the map can use the width on large screens. */
+.route-page {
+  --rp-ink: #182620;
+  --rp-muted: #4d5f56;
+  --rp-border: #6f8479;
+  --rp-divider: #dbe5df;
+  --rp-surface: #ffffff;
+  --rp-accent: #1f6b4a;
+  --rp-accent-strong: #17533a;
+  --rp-disabled: #5f7167;
+  --rp-focus: #0b57d0;
+  --rp-error: #8a1c1c;
+
+  box-sizing: border-box;
+  max-width: 72rem;
+  padding: 1.5rem 1rem 2rem;
+  color: var(--rp-ink);
+}
+
+.route-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.route-page__header p {
+  margin: 0;
+}
+
+.route-page a {
+  color: var(--rp-accent-strong);
+}
+
+.route-page a:focus-visible,
+.route-page input:focus-visible,
+.route-page__button:focus-visible {
+  outline: 3px solid var(--rp-focus);
+  outline-offset: 2px;
+}
+
+.route-page__layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.route-page__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.route-page__map {
+  min-width: 0;
+}
+
+.route-page__option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.route-page__option input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--rp-accent);
+}
+
+.route-page__button {
+  align-self: flex-start;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--rp-accent);
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.route-page__button:hover:not(:disabled) {
+  background: var(--rp-accent-strong);
+}
+
+.route-page__button:disabled {
+  background: var(--rp-disabled);
+  cursor: not-allowed;
+}
+
+/* Direct children only, so the paragraphs inside RouteSelectors keep their own styles. */
+.route-page__hint,
+.route-page__controls > p,
+.route-page__notice > p,
+.route-page__result p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.route-page__hint {
+  color: var(--rp-muted);
+}
+
+.route-page__controls > p[role='alert'],
+.route-page__notice > p[role='alert'] {
+  color: var(--rp-error);
+}
+
+.route-page__notice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.route-page__result {
+  padding: 1rem;
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-divider);
+  border-radius: 0.5rem;
+}
+
+.route-page__result h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.route-page__steps {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 60rem) {
+  .route-page {
+    padding: 2rem 1.5rem;
+  }
+
+  .route-page__layout {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .route-page__controls {
+    flex: 0 0 22rem;
+  }
+
+  .route-page__map {
+    flex: 1 1 0;
+  }
+}

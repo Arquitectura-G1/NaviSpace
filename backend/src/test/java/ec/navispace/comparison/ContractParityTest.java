@@ -18,6 +18,13 @@ import tools.jackson.databind.json.JsonMapper;
 class ContractParityTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Path CONTRACT = Path.of("../docs/api/openapi.yaml");
+    private static final String V1_SPEC = "ff82c8aeccdf9dc79ad5157007256546ee2bf25c8498afe509702fc4aee371db";
+
+    private static void verifyDigest(Path file, String expected) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file));
+        assertEquals(expected, HexFormat.of().formatHex(digest), file.toString());
+    }
+
     // The public NAVI-10 inputs at the V1 baseline, independent of the captured HTTP output.
     private static final Map<String, String> PILOT = Map.of(
             "buildings.geojson", "3c4b7ca6b6b54c419146dae6f5b8e83e966fe8cf4a69eb2f3277acfb2274767a",
@@ -28,6 +35,7 @@ class ContractParityTest {
 
     @Test
     void publicOperationsRemainUnauthenticatedAndPreserveResultTypes() throws Exception {
+        verifyDigest(CONTRACT, V1_SPEC);
         JsonNode spec = JSON.valueToTree(new Yaml().load(Files.readString(CONTRACT)));
         var found = new java.util.HashSet<String>();
         for (var path : spec.path("paths")) {
@@ -56,6 +64,12 @@ class ContractParityTest {
         if (body.has("calculatedAt")) {
             OffsetDateTime.parse(body.path("calculatedAt").asString());
             ((tools.jackson.databind.node.ObjectNode) body).remove("calculatedAt");
+        }
+        if (response.path("status").asInt() == 422) {
+            String instance = body.path("instance").asString("");
+            assertTrue(instance.startsWith("urn:uuid:"));
+            assertEquals(instance, "urn:uuid:" + java.util.UUID.fromString(instance.substring(9)));
+            ((tools.jackson.databind.node.ObjectNode) body).remove("instance");
         }
         return copy;
     }
@@ -87,11 +101,12 @@ class ContractParityTest {
         for (var input : PILOT.entrySet()) {
             for (String run : List.of("v1", "v2")) {
                 Path file = dir.resolve(run).resolve(input.getKey());
-                byte[] digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file));
-                assertEquals(input.getValue(), HexFormat.of().formatHex(digest), file.toString());
+                verifyDigest(file, input.getValue());
             }
         }
-        assertEquals(-1, Files.mismatch(CONTRACT, dir.resolve("v2-openapi.yaml")));
+        for (String run : List.of("v1", "v2")) {
+            verifyDigest(dir.resolve(run).resolve("openapi.yaml"), V1_SPEC);
+        }
         var v1 = JSON.readTree(Files.readString(dir.resolve("v1.json")));
         var v2 = JSON.readTree(Files.readString(dir.resolve("v2.json")));
         for (String id : OPERATIONS) {
@@ -99,12 +114,13 @@ class ContractParityTest {
             assertEquals(200, v1.path(id).path("status").asInt());
         }
         for (var expected : Map.of("calculateRoute", "ROUTE_FOUND", "disconnected", "NO_ROUTE",
-                "samePoint", "ALREADY_AT_DESTINATION").entrySet()) {
+                "stepFree", "NO_ROUTE", "samePoint", "ALREADY_AT_DESTINATION").entrySet()) {
             var result = v1.path(expected.getKey());
             assertEquals(200, result.path("status").asInt());
             assertEquals(expected.getValue(), result.at("/body/status").asString());
         }
         assertEquals(422, v1.at("/invalidSelection/status").asInt());
+        assertEquals("INVALID_ROUTE_SELECTION", v1.at("/invalidSelection/body/code").asString());
         compare(v1, v2);
     }
 }

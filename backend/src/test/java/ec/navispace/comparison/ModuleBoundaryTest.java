@@ -6,7 +6,10 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsid
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.library.dependencies.SliceAssignment;
+import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
 import ec.navispace.comparison.left.Left;
@@ -17,7 +20,50 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
-class ModuleBoundaryTest {
+public class ModuleBoundaryTest {
+    private static final String MODULES = "ec.navispace.modules";
+
+    // BC03 still has a V1 implementation behind its public interface during the transition.
+    private static String owner(JavaClass type) {
+        String name = type.getPackageName();
+        if (name.startsWith(MODULES + ".")) {
+            return name.substring(MODULES.length() + 1).split("[.]")[0];
+        }
+        String[] parts = name.split("[.]");
+        if (parts.length >= 4 && name.startsWith("ec.navispace.")
+                && List.of("application", "domain", "infrastructure", "presentation").contains(parts[2])
+                && List.of("discovery", "navigation").contains(parts[3])) {
+            return parts[3];
+        }
+        return "";
+    }
+
+    public static void checkProduction(JavaClasses build) {
+        assertTrue(build.stream().anyMatch(c -> owner(c).equals("spatial")), "BC02 is missing");
+        for (JavaClass source : build) {
+            String from = owner(source);
+            if (source.getPackageName().matches("ec[.]navispace[.]bootstrap([.].*)?")) continue;
+            for (var edge : source.getDirectDependenciesFromSelf()) {
+                var target = edge.getTargetClass();
+                String to = owner(target);
+                if (to.isEmpty() || from.equals(to)) continue;
+                String api = MODULES + "." + to + ".api";
+                String name = target.getPackageName();
+                assertTrue(name.equals(api) || name.startsWith(api + "."), edge::getDescription);
+            }
+        }
+        slices().assignedFrom(new SliceAssignment() {
+            @Override
+            public String getDescription() { return "bounded contexts including transitional packages"; }
+
+            @Override
+            public SliceIdentifier getIdentifierOf(JavaClass type) {
+                String context = owner(type);
+                return context.isEmpty() ? SliceIdentifier.ignore() : SliceIdentifier.of(context);
+            }
+        }).should().beFreeOfCycles().check(build);
+    }
+
     private static ArchRule boundaries(String root, String module, String exposed) {
         String own = root + "." + module;
         return noClasses().that().resideInAPackage(root + "..")
@@ -68,5 +114,6 @@ class ModuleBoundaryTest {
             }
         }
         cycles(root).check(build);
+        checkProduction(build);
     }
 }

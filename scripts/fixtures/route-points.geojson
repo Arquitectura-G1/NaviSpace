@@ -1,0 +1,7 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type":"Feature","properties":{"key":"entrada-facultad"},"geometry":{"type":"Point","coordinates":[0,0]}},
+    {"type":"Feature","properties":{"key":"acceso-hidraulica"},"geometry":{"type":"Point","coordinates":[0.002,0]}}
+  ]
+}
