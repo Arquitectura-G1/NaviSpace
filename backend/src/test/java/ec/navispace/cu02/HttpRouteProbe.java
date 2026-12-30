@@ -30,8 +30,8 @@ record HttpRouteProbe(HttpClient client, URI base) implements RouteProbe {
         var body = JSON.readTree(response.body());
         if (response.statusCode() == 422) {
             assertEquals(422, body.required("status").asInt());
-            assertFalse(body.required("code").asString().isBlank());
-            return new Outcome(422, "INVALID_SELECTION", null, null, List.of());
+            assertEquals("INVALID_ROUTE_SELECTION", body.required("code").asString());
+            return new Outcome(422, "INVALID_ROUTE_SELECTION", null, null, List.of());
         }
         assertEquals(200, response.statusCode());
         assertEquals(request.space().toString(), body.required("spaceId").asString());

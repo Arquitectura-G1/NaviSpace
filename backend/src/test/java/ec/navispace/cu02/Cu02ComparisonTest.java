@@ -43,7 +43,7 @@ class Cu02ComparisonTest {
 
     private record Case(Scenario request, Outcome expected) {}
 
-    private static final Outcome INVALID = new Outcome(422, "INVALID_SELECTION", null, null, List.of());
+    private static final Outcome INVALID = new Outcome(422, "INVALID_ROUTE_SELECTION", null, null, List.of());
     private static final Outcome NONE = new Outcome(200, "NO_ROUTE", null, null, List.of());
     private static final List<Case> CASES = List.of(
             new Case(new Scenario(SPACE, A, LAB, false),
@@ -66,12 +66,12 @@ class Cu02ComparisonTest {
     @Test
     void sameCasesWithTwoReaderImplementations() throws Exception {
         var memory = network(EDGES);
-        check(new ReferenceRoute(memory));
+        check(new ProductionRoute(memory));
         NetworkReader reversed = (space, place) -> {
             Snapshot s = memory.read(space, place);
             return s == null ? null : new Snapshot(s.points(), s.accesses(), s.edges().reversed());
         };
-        check(new ReferenceRoute(reversed));
+        check(new ProductionRoute(reversed));
         assertNull(memory.read(id(99), LAB));
     }
 
@@ -81,8 +81,8 @@ class Cu02ComparisonTest {
         var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
                 System.getenv("NAVI_TEST_JDBC_URL"), "navispace_runtime", System.getenv("NAVI_TEST_DB_PASSWORD"));
         var spatial = new PostgisFixtureNetwork(org.springframework.jdbc.core.simple.JdbcClient.create(source));
-        var memory = new ReferenceRoute(network(EDGES));
-        var database = new ReferenceRoute(spatial);
+        var memory = new ProductionRoute(network(EDGES));
+        var database = new ProductionRoute(spatial);
         check(memory);
         check(database);
         assertNull(spatial.read(id(99), LAB));
@@ -91,7 +91,7 @@ class Cu02ComparisonTest {
     @Test
     void aReaderFailureIsNeverReportedAsNoRoute() {
         var failure = new IllegalStateException("Reader unavailable");
-        var route = new ReferenceRoute((space, place) -> { throw failure; });
+        var route = new ProductionRoute((space, place) -> { throw failure; });
         assertSame(failure, assertThrows(IllegalStateException.class,
                 () -> route.calculate(new Scenario(SPACE, A, ISLAND, false))));
     }
@@ -102,8 +102,8 @@ class Cu02ComparisonTest {
                 new Edge(id(31), A, D, 1, true, false, false, false, COMPATIBLE),
                 new Edge(id(32), A, D, 1, true, true, true, false, COMPATIBLE),
                 new Edge(id(33), A, D, 1, true, true, false, true, COMPATIBLE),
-                edge(34, D, A, 1, COMPATIBLE), edge(35, A, D, 0, COMPATIBLE));
-        assertEquals(NONE, new ReferenceRoute(network(unavailable)).calculate(CASES.getFirst().request()));
+                edge(34, D, A, 1, COMPATIBLE));
+        assertEquals(NONE, new ProductionRoute(network(unavailable)).calculate(CASES.getFirst().request()));
     }
 
     @Test
@@ -111,30 +111,34 @@ class Cu02ComparisonTest {
         var edges = List.of(edge(50, A, D, 10, UNKNOWN), edge(49, A, D, 10, UNKNOWN),
                 edge(48, A, E, 10, UNKNOWN), edge(47, A, B, 5, UNKNOWN), edge(46, B, D, 5, UNKNOWN));
         for (var order : List.of(edges, edges.reversed())) {
-            var solver = new ReferenceRoute((space, place) -> new Snapshot(POINTS, Set.of(D, E), order));
+            var solver = new ProductionRoute((space, place) -> new Snapshot(POINTS, Set.of(D, E), order));
             assertEquals(new Outcome(200, "ROUTE_FOUND", D, 10L, List.of(id(49))),
                     solver.calculate(CASES.getFirst().request()));
         }
     }
 
     @Test
-    void rejectsMissingAccessAndDetectsCostOverflow() {
+    void rejectsMissingAccessAndOutOfRangeDistances() {
         var request = CASES.getFirst().request();
-        assertEquals(INVALID, new ReferenceRoute((s, p) -> new Snapshot(POINTS, Set.of(), EDGES))
+        assertEquals(INVALID, new ProductionRoute((s, p) -> new Snapshot(POINTS, Set.of(), EDGES))
                 .calculate(request));
-        var solver = new ReferenceRoute(network(List.of(edge(41, A, B, Long.MAX_VALUE, UNKNOWN),
-                edge(42, B, D, 1, UNKNOWN))));
-        assertThrows(ArithmeticException.class, () -> solver.calculate(request));
+        for (long invalid : List.of(0L, -1L, 1_000_000_000_000L, Long.MAX_VALUE)) {
+            var solver = new ProductionRoute(network(List.of(edge(41, A, D, invalid, UNKNOWN))));
+            assertThrows(IllegalArgumentException.class, () -> solver.calculate(request));
+        }
     }
 
     @Test
-    void referenceDependsOnlyOnItsPortAndJava() {
-        var types = new ClassFileImporter().importClasses(ReferenceRoute.class, Scenario.class, NetworkReader.class);
+    void productionRouterIsIndependentOfBothAdapters() {
+        var types = new ClassFileImporter().importClasses(
+                ec.navispace.domain.navigation.service.PedestrianRouter.class,
+                ec.navispace.domain.navigation.model.NavigationGraph.class);
         com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses()
                 .should().dependOnClassesThat().resideInAnyPackage("org.springframework..",
                         "java.sql..", "java.net..", "tools.jackson..", "org.postgresql..").check(types);
         com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses()
-                .should().dependOnClassesThat().haveSimpleName("InMemoryNetwork").check(types);
+                .should().dependOnClassesThat().resideInAnyPackage("ec.navispace.cu02..",
+                        "..infrastructure..", "..presentation..").check(types);
     }
 
     @Test
@@ -151,7 +155,7 @@ class Cu02ComparisonTest {
                         .findFirst().orElseThrow().expected();
                 var body = json.createObjectNode();
                 if (expected.http() == 422) {
-                    body.put("status", 422).put("code", "INVALID_SELECTION");
+                    body.put("status", 422).put("code", "INVALID_ROUTE_SELECTION");
                 } else {
                     body.put("estimated", true).put("status", expected.status())
                             .put("spaceId", SPACE.toString()).put("originPointId", request.origin().toString())
@@ -189,7 +193,7 @@ class Cu02ComparisonTest {
         URI v3 = URI.create(System.getenv("NAVI_V3_URL"));
         assertNotEquals(v2, v3);
         try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build()) {
-            check(new ReferenceRoute(network(EDGES)));
+            check(new ProductionRoute(network(EDGES)));
             assertAll(() -> check(new HttpRouteProbe(client, v2)), () -> check(new HttpRouteProbe(client, v3)));
         }
     }

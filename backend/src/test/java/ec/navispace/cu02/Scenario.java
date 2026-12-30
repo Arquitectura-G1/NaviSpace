@@ -9,12 +9,7 @@ record Scenario(UUID space, UUID origin, UUID place, boolean stepFree) {
     enum Mobility { COMPATIBLE, INCOMPATIBLE, UNKNOWN }
 
     record Edge(UUID id, UUID from, UUID to, long millimetres, boolean enabled,
-                boolean verified, boolean blocked, boolean restricted, Mobility mobility) {
-        boolean usable(boolean stepFree) {
-            return enabled && verified && !blocked && !restricted && millimetres > 0
-                    && (!stepFree || mobility == Mobility.COMPATIBLE);
-        }
-    }
+                boolean verified, boolean blocked, boolean restricted, Mobility mobility) {}
 
     // Nodes and accesses here are already scoped and public. Edges are directed.
     record Snapshot(Set<UUID> points, Set<UUID> accesses, List<Edge> edges) {
