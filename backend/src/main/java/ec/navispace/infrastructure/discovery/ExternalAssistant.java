@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Anti-corruption layer between an external AI provider and the core of Discovery (DDD-035). It
@@ -27,6 +29,8 @@ public final class ExternalAssistant implements AssistantPort {
     public static final int MAX_DESTINATIONS = 20;
     public static final int MAX_KEYWORD_LENGTH = 200;
 
+    private static final Logger LOG = LoggerFactory.getLogger(ExternalAssistant.class);
+
     private final AssistantClient client;
 
     public ExternalAssistant(AssistantClient client) {
@@ -35,7 +39,25 @@ public final class ExternalAssistant implements AssistantPort {
 
     @Override
     public AssistantProposal propose(String need) {
-        return translate(client.ask(need));
+        ProviderAnswer answer;
+        try {
+            answer = client.ask(need);
+        } catch (ProviderException failure) {
+            // Only the kind is logged: never the provider's text, a stack trace or a credential.
+            LOG.warn("Assistant provider failed ({})", failure.kind());
+            throw new AssistantFailure(reason(failure.kind()), failure);
+        } catch (RuntimeException unexpected) {
+            LOG.error("Assistant client failed unexpectedly ({})", unexpected.getClass().getSimpleName());
+            throw new AssistantFailure(AssistantFailure.Reason.UNAVAILABLE, unexpected);
+        }
+        return translate(answer);
+    }
+
+    private static AssistantFailure.Reason reason(ProviderException.Kind kind) {
+        return switch (kind) {
+            case TIMEOUT -> AssistantFailure.Reason.TIMEOUT;
+            case UNAVAILABLE -> AssistantFailure.Reason.UNAVAILABLE;
+        };
     }
 
     private static AssistantProposal translate(ProviderAnswer answer) {
