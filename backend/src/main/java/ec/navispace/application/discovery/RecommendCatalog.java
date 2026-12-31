@@ -5,9 +5,13 @@ import ec.navispace.application.discovery.PublicDiscovery.SearchResultPage;
 import ec.navispace.domain.discovery.SearchCriteria;
 import java.math.BigInteger;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -45,7 +49,29 @@ public final class RecommendCatalog {
         } catch (AssistantFailure failure) {
             return conventional(spaceId, request, FallbackReason.from(failure.reason()));
         }
-        return Recommendation.assisted(rank(catalog, proposal.keywords(), request.limit()));
+        return Recommendation.assisted(combine(catalog, proposal, request.limit()));
+    }
+
+    /**
+     * Destinations the assistant named come first, in its order, but only if the published catalog
+     * has an item with that id. Any other id is an invention and is dropped (RN-F03-05, FA02).
+     * Then come the keyword matches, without repeating an item. The catalog id is the only
+     * accepted reference: a place id would be ambiguous when services share the place.
+     */
+    private static List<SearchItem> combine(List<SearchItem> catalog, AssistantProposal proposal, int limit) {
+        Map<UUID, SearchItem> byId = new HashMap<>();
+        for (SearchItem item : catalog) {
+            byId.putIfAbsent(item.id(), item);
+        }
+        Set<SearchItem> chosen = new LinkedHashSet<>();
+        for (UUID id : proposal.destinationIds()) {
+            SearchItem existing = byId.get(id);
+            if (existing != null) {
+                chosen.add(existing);
+            }
+        }
+        chosen.addAll(rank(catalog, proposal.keywords(), limit));
+        return chosen.stream().limit(limit).toList();
     }
 
     private Recommendation conventional(UUID spaceId, RecommendationRequest request, FallbackReason reason) {
