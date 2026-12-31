@@ -48,6 +48,14 @@ public final class RecommendCatalog {
             proposal = assistant.propose(request.query());
         } catch (AssistantFailure failure) {
             return conventional(spaceId, request, FallbackReason.from(failure.reason()));
+        } catch (RuntimeException unexpected) {
+            // The port promises AssistantFailure and nothing else. A broken adapter must not leave the
+            // visitor without an answer, and nothing about it may reach the result. Adapters log it.
+            return conventional(spaceId, request, FallbackReason.AI_UNAVAILABLE);
+        }
+        if (proposal == null || proposal.isEmpty()) {
+            // An answer with no terms and no destinations gives nothing to work with.
+            return conventional(spaceId, request, FallbackReason.AI_INVALID_RESPONSE);
         }
         return Recommendation.assisted(combine(catalog, proposal, request.limit()));
     }
